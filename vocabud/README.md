@@ -1,0 +1,76 @@
+# VocaBud
+
+A cosy, subscription-free UK English vocab app for Android (phone and tablet).
+
+- Import your own words from a CSV file
+- Flashcards show an example sentence and ask what the word means
+- Tap to reveal, swipe right if you knew it, swipe left if not
+- Missed words come back later in the same session; known words come back after 1, 3, 7, 14, 30 then 60 days
+- Mic button opens a voice tutor: ask out loud, it answers out loud in a British voice (you can also type)
+
+Built with React Native + Expo. Everything is stored on your device.
+
+## CSV format
+
+First row is a header. Columns can be in any order; `sentence` is optional.
+
+```csv
+word,meaning,sentence
+knackered,very tired,"After the night shift I was absolutely knackered."
+skint,having no money,"I can't come out tonight, I'm skint until payday."
+```
+
+Tip: in Google Sheets or Excel, make three columns, then File > Download > CSV. Put a sentence in quotes if it contains a comma.
+See `sample-uk-vocab.csv` for a full example.
+
+## Build the APK (one-time setup, about 20 minutes)
+
+You build in Expo's cloud for free, so you don't need Android Studio. Do this on your Linux/WSL2 machine.
+
+1. Install Node.js 20 or newer: `curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs`
+2. Make a free account at https://expo.dev/signup
+3. In this folder, run:
+   ```bash
+   npm install
+   npx eas-cli@latest login
+   npx eas-cli@latest build -p android --profile preview
+   ```
+   Say **yes** when it asks to create a project and to generate a new Android keystore.
+4. After ~10–15 minutes it prints a link and a QR code. Open the link on your Samsung phone or tablet, download the `.apk`, and tap it.
+5. Android will ask to allow installing from your browser ("Install unknown apps"). Allow it, then install.
+
+To update the app later: change the code, bump `versionCode` in `app.json`, and run step 3 again. Installing the new APK keeps your words.
+
+## Turning on the AI tutor
+
+The tutor uses Claude through Anthropic's API. You pay per question, with no subscription.
+
+1. Create an account at https://platform.claude.com and add a few dollars of credit (the minimum top-up is enough for a long time).
+2. Settings > API keys > Create key. Copy it.
+3. In VocaBud tap ⚙︎ and paste the key. It's stored in the phone's encrypted keystore.
+
+Model choice in Settings:
+- **Claude Opus 5.5** (default): best explanations. Roughly a tenth of a cent to a cent per question.
+- **Claude Haiku 5.5**: about 40× cheaper per token, still fine for "what does this mean / give me an example".
+
+Voice input uses your phone's built-in Google speech recognition (free). Spoken replies use the phone's text-to-speech (free). For the nicest British voice: Settings > General management > Text-to-speech > Google > English (United Kingdom).
+
+## Publishing on Google Play (optional, later)
+
+1. Pay the one-time $25 Google Play developer fee at https://play.google.com/console
+2. `npx eas-cli@latest build -p android --profile production` (makes an `.aab`)
+3. Upload it in Play Console (or `npx eas-cli@latest submit -p android`)
+
+Note: a published app with the key typed in by each user is fine for personal use. If other people will use it, put the AI call behind a small server so your key isn't shared.
+
+## Developing
+
+```bash
+npm install
+npx eas-cli@latest build -p android --profile development   # one time, installs a dev app on your phone
+npx expo start                                              # live reload while you edit
+```
+
+Expo Go won't work for this app because speech recognition needs native code; use the development build above.
+
+Code map: `src/screens` (Home, Study, Settings), `src/components/SwipeCard.tsx` (the card), `src/components/VoiceAssistant.tsx` (mic + tutor), `src/ai.ts` (Claude call), `src/csv.ts` (import), `src/srs.ts` (review schedule), `src/theme.ts` (colours).
