@@ -7,7 +7,11 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "VocaBud turns your spoken questions into text for the tutor.",
+        "NSMicrophoneUsageDescription": "VocaBud uses the microphone so you can ask the tutor questions out loud."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -49,6 +53,12 @@
         }
       ]
     ],
-    "backgroundColor": "#F6EFE4"
+    "backgroundColor": "#F6EFE4",
+    "extra": {
+      "eas": {
+        "projectId": "c8c47461-cb82-416d-9caf-7e6ca74f1b4e"
+      }
+    },
+    "owner": "prateekstaytrues-team"
   }
 }
