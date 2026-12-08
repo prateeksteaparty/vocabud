@@ -4,12 +4,13 @@ import { StatusBar } from "expo-status-bar";
 import HomeScreen from "./src/screens/HomeScreen";
 import StudyScreen from "./src/screens/StudyScreen";
 import SettingsScreen from "./src/screens/SettingsScreen";
+import CollectionsScreen from "./src/screens/CollectionsScreen";
 import { loadCards, loadSettings, saveCards, saveSettings } from "./src/storage";
 import { dueCards, shuffle } from "./src/srs";
 import { colors } from "./src/theme";
 import { Card, Settings } from "./src/types";
 
-type Screen = { name: "home" } | { name: "study"; queue: Card[] } | { name: "settings"; from: Screen };
+type Screen = { name: "home" } | { name: "study"; queue: Card[] } | { name: "settings"; from: Screen } | { name: "collections" };
 
 export default function App() {
   const [cards, setCards] = useState<Card[] | null>(null);
@@ -58,6 +59,15 @@ export default function App() {
             setScreen({ name: "study", queue });
           }}
           onSettings={() => setScreen({ name: "settings", from: screen })}
+          onCollections={() => setScreen({ name: "collections" })}
+        />
+      )}
+      {screen.name === "collections" && (
+        <CollectionsScreen
+          cards={cards}
+          language={settings.language}
+          onAddCards={(added) => updateCards([...cards, ...added])}
+          onBack={() => setScreen({ name: "home" })}
         />
       )}
       {screen.name === "study" && (

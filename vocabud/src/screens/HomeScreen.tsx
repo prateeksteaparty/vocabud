@@ -15,9 +15,10 @@ type Props = {
   onClear: () => void;
   onStudy: (practiceAll: boolean) => void;
   onSettings: () => void;
+  onCollections: () => void;
 };
 
-export default function HomeScreen({ cards, language, onAddCards, onClear, onStudy, onSettings }: Props) {
+export default function HomeScreen({ cards, language, onAddCards, onClear, onStudy, onSettings, onCollections }: Props) {
   const due = dueCards(cards).length;
   const learned = cards.filter((c) => c.box >= 3).length;
   const learning = cards.filter((c) => c.box > 0 && c.box < 3).length;
@@ -65,6 +66,10 @@ export default function HomeScreen({ cards, language, onAddCards, onClear, onStu
       >
         <Text style={styles.primaryText}>{due > 0 ? `Study ${due} due` : "Practise anyway"}</Text>
         {due === 0 && cards.length > 0 && <Text style={styles.sub}>nothing due right now, nice work</Text>}
+      </Pressable>
+
+      <Pressable style={styles.secondary} onPress={onCollections}>
+        <Text style={styles.secondaryText}>📚 Collections</Text>
       </Pressable>
 
       <Pressable style={styles.secondary} onPress={importCsv}>

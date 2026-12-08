@@ -7,6 +7,7 @@ export type Card = {
   due: number; // timestamp (ms) when the card should come back
   right: number;
   wrong: number;
+  deck?: string; // which collection it came from, if any
 };
 
 import { LanguageCode } from "./languages";

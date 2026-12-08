@@ -61,9 +61,19 @@ export default function SwipeCard({ card, language, onSwipe }: Props) {
 
   const responder = useRef(
     PanResponder.create({
+      // The whole card handles touches: a tap (finger barely moved) reveals, a drag swipes.
+      onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 8,
       onPanResponderMove: Animated.event([null, { dx: pan.x, dy: pan.y }], { useNativeDriver: false }),
+      onPanResponderTerminate: () => {
+        Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: true, friction: 6 }).start();
+      },
       onPanResponderRelease: (_, g) => {
+        if (Math.abs(g.dx) < 10 && Math.abs(g.dy) < 10) {
+          pan.setValue({ x: 0, y: 0 });
+          setRevealed((r) => !r);
+          return;
+        }
         if (g.dx > SWIPE_AT) flyOut(true);
         else if (g.dx < -SWIPE_AT) flyOut(false);
         else Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: true, friction: 6 }).start();
@@ -81,8 +91,8 @@ export default function SwipeCard({ card, language, onSwipe }: Props) {
         {...responder.panHandlers}
         style={[styles.card, { transform: [{ translateX: pan.x }, { translateY: pan.y }, { rotate }] }]}
       >
-        <Animated.Text style={[styles.stamp, styles.yes, { opacity: yesOpacity }]}>knew it</Animated.Text>
-        <Animated.Text style={[styles.stamp, styles.no, { opacity: noOpacity }]}>not yet</Animated.Text>
+        <Animated.Text pointerEvents="none" style={[styles.stamp, styles.yes, { opacity: yesOpacity }]}>knew it</Animated.Text>
+        <Animated.Text pointerEvents="none" style={[styles.stamp, styles.no, { opacity: noOpacity }]}>not yet</Animated.Text>
         <Pressable
           style={styles.speaker}
           hitSlop={12}
@@ -94,7 +104,7 @@ export default function SwipeCard({ card, language, onSwipe }: Props) {
           <Text style={styles.speakerIcon}>🔊</Text>
         </Pressable>
 
-        <Pressable style={styles.inner} onPress={() => setRevealed((r) => !r)}>
+        <View style={styles.inner} pointerEvents="none">
           <Sentence sentence={card.sentence} word={card.word} articles={lang.articles} />
           <Text style={styles.question}>
             What does <Text style={styles.word}>{card.word}</Text> mean?
@@ -105,7 +115,7 @@ export default function SwipeCard({ card, language, onSwipe }: Props) {
           ) : (
             <Text style={styles.hint}>tap to reveal</Text>
           )}
-        </Pressable>
+        </View>
       </Animated.View>
 
       <View style={styles.buttons}>
