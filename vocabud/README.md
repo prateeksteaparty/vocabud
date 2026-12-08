@@ -53,6 +53,8 @@ You build in Expo's cloud for free, so you don't need Android Studio. Do this on
 
 To update the app later: change the code, bump `versionCode` in `app.json`, and run step 3 again. Installing the new APK keeps your words.
 
+**Faster: build on your own Linux / WSL2 machine** with no queue. See [LOCAL_BUILD.md](LOCAL_BUILD.md): run `bash scripts/setup-local-build.sh` once, then `bash scripts/build-apk.sh`.
+
 ## Turning on the AI tutor (free)
 
 The tutor uses Google Gemini's free tier. No card, no subscription.
