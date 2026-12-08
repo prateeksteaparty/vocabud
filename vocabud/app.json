@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "VocaBud",
+    "name": "VocaBuddy",
     "slug": "vocabud",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -18,7 +18,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.vocabud.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ]
@@ -31,12 +31,21 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "VocaBud uses the microphone so you can ask the tutor questions out loud.",
-          "speechRecognitionPermission": "VocaBud turns your spoken questions into text for the tutor.",
+          "microphonePermission": "VocaBuddy uses the microphone so you can ask the tutor questions out loud.",
+          "speechRecognitionPermission": "VocaBuddy turns your spoken questions into text for the tutor.",
           "androidSpeechServicePackages": [
             "com.google.android.googlequicksearchbox",
             "com.google.android.as"
           ]
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#F6EFE4"
         }
       ]
     ],

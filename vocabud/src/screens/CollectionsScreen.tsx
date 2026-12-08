@@ -1,90 +1,120 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system";
 import { COLLECTIONS } from "../collections";
+import { cardsIn } from "../collections/add";
 import { Collection } from "../collections/types";
-import { makeId } from "../csv";
+import { Bar, Sub, Title } from "../components/ui";
+import { parseCsv } from "../csv";
 import { LANGUAGES, LanguageCode } from "../languages";
-import { colors, fonts } from "../theme";
+import { LEARNED_BOX } from "../stats";
+import { colors } from "../theme";
 import { Card } from "../types";
 
 type Props = {
   cards: Card[];
   language: LanguageCode;
+  onOpen: (id: string) => void;
   onAddCards: (cards: Card[]) => void;
-  onBack: () => void;
 };
 
-const norm = (w: string) => w.trim().toLowerCase();
+// Most CSVs are UTF-8. Older German Excel saves Windows-1252, which breaks ä ö ü ß, so fall back to that.
+async function readText(file: File): Promise<string> {
+  const text = await file.text();
+  if (!text.includes("�")) return text;
+  const bytes = await file.bytes();
+  let out = "";
+  for (const b of bytes) out += String.fromCharCode(b);
+  return out;
+}
 
-export default function CollectionsScreen({ cards, language, onAddCards, onBack }: Props) {
-  const have = new Set(cards.map((c) => norm(c.word)));
+export default function CollectionsScreen({ cards, language, onOpen, onAddCards }: Props) {
   const list = COLLECTIONS.filter((c) => c.language === language);
+  const levels = list.filter((c) => c.group === "level");
+  const themes = list.filter((c) => c.group === "theme");
 
-  function add(col: Collection) {
-    const now = Date.now();
-    const fresh = col.words
-      .filter(([w]) => !have.has(norm(w)))
-      .map(([word, meaning, sentence]) => ({
-        id: makeId(word), word, meaning, sentence, box: 0, due: now, right: 0, wrong: 0, deck: col.id,
-      }));
-    if (fresh.length) onAddCards(fresh);
+  async function importCsv() {
+    const res = await DocumentPicker.getDocumentAsync({
+      type: ["text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel", "*/*"],
+      copyToCacheDirectory: true,
+    });
+    if (res.canceled) return;
+    try {
+      const parsed = parseCsv(await readText(new File(res.assets[0].uri)));
+      if (parsed.length === 0) {
+        Alert.alert("No words found", "Your CSV needs at least a word and a meaning column.");
+        return;
+      }
+      onAddCards(parsed.map((c) => ({ ...c, deck: "my-csv" })));
+      Alert.alert("Imported", `Added ${parsed.length} words.`);
+    } catch (e) {
+      Alert.alert("Couldn't read that file", String(e));
+    }
   }
+
+  const row = (col: Collection) => {
+    const mine = cardsIn(col, cards);
+    const learned = mine.filter((c) => c.box >= LEARNED_BOX).length;
+    const added = mine.length > 0;
+    return (
+      <Pressable key={col.id} onPress={() => onOpen(col.id)} style={({ pressed }) => [styles.item, pressed && { opacity: 0.85 }]}>
+        <Text style={styles.emoji}>{col.emoji}</Text>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={styles.name}>{col.title}</Text>
+          <Text style={styles.desc} numberOfLines={1}>
+            {col.subtitle}
+          </Text>
+          {added ? (
+            <View style={{ gap: 4, marginTop: 4 }}>
+              <Bar value={learned / col.words.length} color={colors.good} height={6} />
+              <Text style={styles.count}>
+                {learned} of {col.words.length} learned
+              </Text>
+            </View>
+          ) : (
+            <Text style={styles.count}>{col.words.length} words</Text>
+          )}
+        </View>
+        <Text style={styles.chev}>›</Text>
+      </Pressable>
+    );
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Pressable onPress={onBack} hitSlop={12}>
-        <Text style={styles.back}>← home</Text>
-      </Pressable>
-      <Text style={styles.title}>Collections</Text>
-      <Text style={styles.sub}>
-        Ready-made {LANGUAGES[language].name} decks. Tap Add and the words join your cards. Words you already have are skipped.
-      </Text>
+      <Title>Collections</Title>
+      <Sub>Ready-made {LANGUAGES[language].name} decks. Tap one to see every word, then add it to your cards.</Sub>
 
-      {list.map((col) => {
-        const missing = col.words.filter(([w]) => !have.has(norm(w))).length;
-        const done = missing === 0;
-        return (
-          <View key={col.id} style={styles.item}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{col.title}</Text>
-              <Text style={styles.desc}>{col.subtitle}</Text>
-              <Text style={styles.count}>
-                {col.words.length} words{!done && missing < col.words.length ? ` · ${missing} new for you` : ""}
-              </Text>
-            </View>
-            <Pressable
-              disabled={done}
-              onPress={() => add(col)}
-              style={[styles.btn, done && styles.btnDone]}
-            >
-              <Text style={[styles.btnText, done && styles.btnTextDone]}>{done ? "Added ✓" : "Add"}</Text>
-            </Pressable>
-          </View>
-        );
-      })}
+      <Pressable onPress={importCsv} style={styles.import}>
+        <Text style={styles.importText}>＋ Import your own CSV</Text>
+      </Pressable>
+
+      {levels.length > 0 && <Text style={styles.section}>By level</Text>}
+      {levels.map(row)}
+      {themes.length > 0 && <Text style={styles.section}>Themes</Text>}
+      {themes.map(row)}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 24, paddingTop: 56, gap: 12, maxWidth: 560, width: "100%", alignSelf: "center" },
-  back: { color: colors.muted, fontSize: 15 },
-  title: { fontFamily: fonts.serif, fontSize: 32, color: colors.ink },
-  sub: { color: colors.muted, fontSize: 14, lineHeight: 20, marginBottom: 6 },
+  page: { padding: 22, paddingTop: 56, gap: 10, maxWidth: 560, width: "100%", alignSelf: "center" },
+  import: { borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.accent, borderRadius: 16, padding: 14, alignItems: "center", marginTop: 6 },
+  importText: { color: colors.accent, fontWeight: "700", fontSize: 15 },
+  section: { color: colors.muted, fontSize: 13, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase", marginTop: 14 },
   item: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 14,
     backgroundColor: colors.card,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.line,
-    padding: 16,
+    padding: 14,
   },
+  emoji: { fontSize: 28 },
   name: { color: colors.ink, fontSize: 16, fontWeight: "700" },
-  desc: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  count: { color: colors.accent, fontSize: 12, marginTop: 6, fontWeight: "600" },
-  btn: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 18 },
-  btnDone: { backgroundColor: colors.soft },
-  btnText: { color: "#fff", fontWeight: "700", fontSize: 14 },
-  btnTextDone: { color: colors.muted },
+  desc: { color: colors.muted, fontSize: 13 },
+  count: { color: colors.accent, fontSize: 12, fontWeight: "600" },
+  chev: { color: colors.muted, fontSize: 26 },
 });

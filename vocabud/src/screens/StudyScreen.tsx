@@ -3,18 +3,20 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import SwipeCard from "../components/SwipeCard";
 import VoiceAssistant from "../components/VoiceAssistant";
 import { markRight, markWrong } from "../srs";
+import { LEARNED_BOX } from "../stats";
 import { colors, fonts, radius } from "../theme";
 import { Card, Settings } from "../types";
 
 type Props = {
   initialQueue: Card[];
   settings: Settings;
-  onUpdateCard: (card: Card) => void;
+  level?: string;
+  onReview: (updated: Card, knewIt: boolean, becameLearned: boolean) => void;
   onBack: () => void;
   onSettings: () => void;
 };
 
-export default function StudyScreen({ initialQueue, settings, onUpdateCard, onBack, onSettings }: Props) {
+export default function StudyScreen({ initialQueue, settings, level, onReview, onBack, onSettings }: Props) {
   const [queue, setQueue] = useState(initialQueue);
   const [done, setDone] = useState(0);
   const [missed, setMissed] = useState(0);
@@ -25,12 +27,13 @@ export default function StudyScreen({ initialQueue, settings, onUpdateCard, onBa
     if (!card) return;
     const rest = queue.slice(1);
     if (knewIt) {
-      onUpdateCard(markRight(card));
+      const updated = markRight(card);
+      onReview(updated, true, card.box < LEARNED_BOX && updated.box >= LEARNED_BOX);
       setDone((d) => d + 1);
       setQueue(rest);
     } else {
       const updated = markWrong(card);
-      onUpdateCard(updated);
+      onReview(updated, false, false);
       setMissed((m) => m + 1);
       // Missed cards come back a few cards later in this same session.
       const at = Math.min(3, rest.length);
@@ -42,7 +45,7 @@ export default function StudyScreen({ initialQueue, settings, onUpdateCard, onBa
     <View style={styles.page}>
       <View style={styles.top}>
         <Pressable onPress={onBack} hitSlop={12}>
-          <Text style={styles.back}>← home</Text>
+          <Text style={styles.back}>← back</Text>
         </Pressable>
         <Text style={styles.count}>{queue.length} left</Text>
       </View>
@@ -71,6 +74,7 @@ export default function StudyScreen({ initialQueue, settings, onUpdateCard, onBa
 
       {assistantOpen && (
         <VoiceAssistant
+          level={level}
           card={card}
           settings={settings}
           onClose={() => setAssistantOpen(false)}

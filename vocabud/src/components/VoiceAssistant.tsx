@@ -7,13 +7,14 @@ import { colors, fonts, radius } from "../theme";
 import { Card, Settings } from "../types";
 
 type Props = {
+  level?: string;
   card: Card | null;
   settings: Settings;
   onClose: () => void;
   onOpenSettings: () => void;
 };
 
-export default function VoiceAssistant({ card, settings, onClose, onOpenSettings }: Props) {
+export default function VoiceAssistant({ level, card, settings, onClose, onOpenSettings }: Props) {
   const [listening, setListening] = useState(false);
   const [partial, setPartial] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -52,7 +53,7 @@ export default function VoiceAssistant({ card, settings, onClose, onOpenSettings
     const before = history;
     setHistory([...before, { role: "user", content: question }]);
     setThinking(true);
-    const answer = await askTutor({ apiKey: settings.apiKey, model: settings.model, language: settings.language, card, history: before, question });
+    const answer = await askTutor({ apiKey: settings.apiKey, model: settings.model, language: settings.language, level, card, history: before, question });
     setThinking(false);
     setHistory([...before, { role: "user", content: question }, { role: "assistant", content: answer }]);
     setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);

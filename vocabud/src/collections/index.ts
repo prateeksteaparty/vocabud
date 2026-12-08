@@ -1,7 +1,11 @@
 import Papa from "papaparse";
 import { SAMPLE_EN } from "../sample";
+import { Level } from "../types";
 import { A1 } from "./a1";
 import { A2 } from "./a2";
+import { B1 } from "./b1";
+import { B2 } from "./b2";
+import { C1 } from "./c1";
 import * as T from "./themes";
 import { Collection, Entry } from "./types";
 
@@ -9,24 +13,40 @@ const ukSlang: Entry[] = Papa.parse<string[]>(SAMPLE_EN.trim(), { skipEmptyLines
   .data.slice(1)
   .map((r) => [r[0], r[1], r[2]] as Entry);
 
+const level = (id: string, title: string, subtitle: string, emoji: string, words: Entry[]): Collection => ({
+  id, title, subtitle, emoji, words, language: "de", group: "level",
+});
+const theme = (id: string, title: string, subtitle: string, emoji: string, words: Entry[]): Collection => ({
+  id, title, subtitle, emoji, words, language: "de", group: "theme",
+});
+
 export const COLLECTIONS: Collection[] = [
-  { id: "de-a1", title: "Goethe A1 level", subtitle: "Core beginner words for the A1 exam (unofficial list)", language: "de", words: A1 },
-  { id: "de-a2", title: "Goethe A2 level", subtitle: "Next-step words for the A2 exam (unofficial list)", language: "de", words: A2 },
-  { id: "de-phrases", title: "Everyday phrases", subtitle: "Greetings and things people say all the time", language: "de", words: T.PHRASES },
-  { id: "de-verbs", title: "Common verbs", subtitle: "Including separable and modal verbs", language: "de", words: T.VERBS },
-  { id: "de-adjectives", title: "Adjectives", subtitle: "Describing people and things", language: "de", words: T.ADJECTIVES },
-  { id: "de-colours", title: "Colours", subtitle: "Die Farben", language: "de", words: T.COLOURS },
-  { id: "de-numbers", title: "Numbers", subtitle: "Counting, ordinals and fractions", language: "de", words: T.NUMBERS },
-  { id: "de-time", title: "Days, months & seasons", subtitle: "Talking about time", language: "de", words: T.TIME },
-  { id: "de-family", title: "Family", subtitle: "Die Familie", language: "de", words: T.FAMILY },
-  { id: "de-food", title: "Food & drink", subtitle: "Meals, shopping and restaurants", language: "de", words: T.FOOD },
-  { id: "de-home", title: "Home", subtitle: "Rooms, furniture and chores", language: "de", words: T.HOME },
-  { id: "de-clothes", title: "Clothes", subtitle: "Die Kleidung", language: "de", words: T.CLOTHES },
-  { id: "de-body", title: "Body & health", subtitle: "At the doctor's", language: "de", words: T.BODY },
-  { id: "de-weather", title: "Weather & nature", subtitle: "Das Wetter und die Natur", language: "de", words: T.WEATHER },
-  { id: "de-travel", title: "Travel & directions", subtitle: "Trains, buses, hotels, finding your way", language: "de", words: T.TRAVEL },
-  { id: "de-jobs", title: "Jobs & work", subtitle: "Berufe und Arbeit", language: "de", words: T.JOBS },
-  { id: "de-animals", title: "Animals", subtitle: "Die Tiere", language: "de", words: T.ANIMALS },
-  { id: "de-feelings", title: "Feelings", subtitle: "Gefühle", language: "de", words: T.FEELINGS },
-  { id: "en-slang", title: "British slang starter", subtitle: "Everyday UK words", language: "en-GB", words: ukSlang },
+  level("de-a1", "A1 · Beginner", "Goethe A1 level words (unofficial list)", "🌱", A1),
+  level("de-a2", "A2 · Elementary", "Goethe A2 level words (unofficial list)", "🌿", A2),
+  level("de-b1", "B1 · Intermediate", "Goethe B1 level words (unofficial list)", "🌳", B1),
+  level("de-b2", "B2 · Upper intermediate", "Goethe B2 level words (unofficial list)", "🏔️", B2),
+  level("de-c1", "C1 · Advanced", "Goethe C1 level words and idioms (unofficial list)", "🎓", C1),
+  theme("de-phrases", "Everyday phrases", "Greetings and things people say all the time", "💬", T.PHRASES),
+  theme("de-verbs", "Common verbs", "Including separable and modal verbs", "🏃", T.VERBS),
+  theme("de-adjectives", "Adjectives", "Describing people and things", "✨", T.ADJECTIVES),
+  theme("de-colours", "Colours", "Die Farben", "🎨", T.COLOURS),
+  theme("de-numbers", "Numbers", "Counting, ordinals and fractions", "🔢", T.NUMBERS),
+  theme("de-time", "Days, months & seasons", "Talking about time", "📅", T.TIME),
+  theme("de-family", "Family", "Die Familie", "👨‍👩‍👧", T.FAMILY),
+  theme("de-food", "Food & drink", "Meals, shopping and restaurants", "🥨", T.FOOD),
+  theme("de-home", "Home", "Rooms, furniture and chores", "🏠", T.HOME),
+  theme("de-clothes", "Clothes", "Die Kleidung", "🧥", T.CLOTHES),
+  theme("de-body", "Body & health", "At the doctor's", "🩺", T.BODY),
+  theme("de-weather", "Weather & nature", "Das Wetter und die Natur", "🌦️", T.WEATHER),
+  theme("de-travel", "Travel & directions", "Trains, buses, hotels, finding your way", "🚆", T.TRAVEL),
+  theme("de-jobs", "Jobs & work", "Berufe und Arbeit", "💼", T.JOBS),
+  theme("de-animals", "Animals", "Die Tiere", "🦔", T.ANIMALS),
+  theme("de-feelings", "Feelings", "Gefühle", "💛", T.FEELINGS),
+  { id: "en-slang", title: "British slang starter", subtitle: "Everyday UK words", emoji: "☕", language: "en-GB", group: "theme", words: ukSlang },
 ];
+
+export const LEVEL_DECK: Record<Level, string> = {
+  A1: "de-a1", A2: "de-a2", B1: "de-b1", B2: "de-b2", C1: "de-c1",
+};
+
+export const findCollection = (id: string) => COLLECTIONS.find((c) => c.id === id);

@@ -1,13 +1,28 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
-import { Card, Settings } from "./types";
+import { ActivityLog, Card, Profile, Settings } from "./types";
 import { DEFAULT_MODEL, MODELS } from "./ai";
 import { DEFAULT_LANGUAGE } from "./languages";
 
 const CARDS_KEY = "vocabud.cards.v1";
 const SETTINGS_KEY = "vocabud.settings.v1";
+const PROFILE_KEY = "vocabud.profile.v1";
+const LOG_KEY = "vocabud.activity.v1";
 const API_KEY = "vocabud.geminikey";
 
+export const EMPTY_PROFILE: Profile = {
+  signedIn: false,
+  name: "",
+  onboarded: false,
+  reasons: [],
+  level: "A1",
+  dailyGoal: 20,
+};
+
+async function getJson<T>(key: string, fallback: T): Promise<T> {
+  const raw = await AsyncStorage.getItem(key);
+  return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+}
 
 export async function loadCards(): Promise<Card[]> {
   const raw = await AsyncStorage.getItem(CARDS_KEY);
@@ -17,6 +32,15 @@ export async function loadCards(): Promise<Card[]> {
 export async function saveCards(cards: Card[]): Promise<void> {
   await AsyncStorage.setItem(CARDS_KEY, JSON.stringify(cards));
 }
+
+export const loadProfile = () => getJson<Profile>(PROFILE_KEY, EMPTY_PROFILE);
+export const saveProfile = (p: Profile) => AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+
+export async function loadLog(): Promise<ActivityLog> {
+  const raw = await AsyncStorage.getItem(LOG_KEY);
+  return raw ? JSON.parse(raw) : {};
+}
+export const saveLog = (l: ActivityLog) => AsyncStorage.setItem(LOG_KEY, JSON.stringify(l));
 
 export async function loadSettings(): Promise<Settings> {
   const raw = await AsyncStorage.getItem(SETTINGS_KEY);

@@ -1,15 +1,17 @@
-# VocaBud
+# VocaBuddy
 
-A cosy, subscription-free vocab app for Android (phone and tablet). Learn **German** (default) or **UK English**: pick in ⚙︎ Settings.
+A cosy, subscription-free vocab app for Android (phone and tablet). Learn **German** (default) or **UK English**.
 
-- Import your own words from a CSV file
-- Flashcards show an example sentence and ask what the word means
-- Tap to reveal, swipe right if you knew it, swipe left if not
-- Missed words come back later in the same session; known words come back after 1, 3, 7, 14, 30 then 60 days
-- 🔊 on each card reads the sentence in a native voice (German or British)
-- Mic button opens a voice tutor: ask out loud in English, it answers out loud (you can also type)
+- **Continue with Google** sign-in (free, see [GOOGLE_LOGIN.md](GOOGLE_LOGIN.md) to switch it on)
+- Quick welcome questions: why you're learning, your level, and a daily goal
+- **Collections**: 22 ready-made decks, about 850 words. German levels A1 to C1 (unofficial lists) plus themes like verbs, food, travel and feelings. Tap a deck to see every word, then add it with one tap
+- Flashcards with an example sentence: tap anywhere to reveal, swipe right if you knew it, left if not
+- Smart repeats: missed words come back in the same session; known words return after 1, 3, 7, 14, 30 and 60 days
+- **Stats**: streak, best streak, daily goal, 14-day chart, progress per collection
+- 🔊 reads each card in a native voice; 🎙 opens a free AI tutor (Google Gemini) you can talk to
+- Import your own CSV too
 
-Built with React Native + Expo. Everything is stored on your device.
+Everything is stored on your device.
 
 ## CSV format
 

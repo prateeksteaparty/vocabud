@@ -28,6 +28,7 @@ export async function askTutor(opts: {
   apiKey: string;
   model: string;
   language: LanguageCode;
+  level?: string;
   card: Card | null;
   history: Turn[];
   question: string;
@@ -41,7 +42,7 @@ export async function askTutor(opts: {
     { role: "user", parts: [{ text: `${context}\n\nLearner asks: ${opts.question}` }] },
   ];
 
-  const system = LANGUAGES[opts.language].tutor;
+  const system = LANGUAGES[opts.language].tutor + (opts.level ? `\n- the learner says their level is ${opts.level} (CEFR); pitch your explanation and examples to that level` : "");
   try {
     let res = await callGemini(opts.apiKey, opts.model, system, contents);
     // Free daily limit used up (or model unavailable)? Quietly try the lighter model.
