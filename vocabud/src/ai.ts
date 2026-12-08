@@ -1,4 +1,5 @@
 import { Card } from "./types";
+import { LANGUAGES, LanguageCode } from "./languages";
 
 // Google Gemini, free tier. Key from https://aistudio.google.com/apikey
 export type Turn = { role: "user" | "assistant"; content: string };
@@ -10,20 +11,13 @@ export const MODELS = [
 export const DEFAULT_MODEL = MODELS[0].id;
 const BACKUP_MODEL = MODELS[1].id;
 
-const SYSTEM = `You are a warm, patient British English tutor inside a flashcard app.
-The learner is studying UK English vocabulary and asks you questions out loud.
-Your reply is read aloud, so:
-- answer in 2 to 4 short, natural spoken sentences
-- no markdown, asterisks, bullet points, emojis or headings
-- use British spelling and everyday British examples
-- if helpful, give one fresh example sentence and a quick tip to remember the word`;
 
-async function callGemini(apiKey: string, model: string, contents: unknown) {
+async function callGemini(apiKey: string, model: string, system: string, contents: unknown) {
   return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
+      systemInstruction: { parts: [{ text: system }] },
       contents,
       generationConfig: { maxOutputTokens: 2048 },
     }),
@@ -33,12 +27,13 @@ async function callGemini(apiKey: string, model: string, contents: unknown) {
 export async function askTutor(opts: {
   apiKey: string;
   model: string;
+  language: LanguageCode;
   card: Card | null;
   history: Turn[];
   question: string;
 }): Promise<string> {
   const context = opts.card
-    ? `Current flashcard: word "${opts.card.word}", meaning "${opts.card.meaning}", example sentence "${opts.card.sentence}".`
+    ? `Current flashcard (${LANGUAGES[opts.language].name}): word "${opts.card.word}", meaning "${opts.card.meaning}", example sentence "${opts.card.sentence}".`
     : "No flashcard is open right now.";
 
   const contents = [
@@ -46,11 +41,12 @@ export async function askTutor(opts: {
     { role: "user", parts: [{ text: `${context}\n\nLearner asks: ${opts.question}` }] },
   ];
 
+  const system = LANGUAGES[opts.language].tutor;
   try {
-    let res = await callGemini(opts.apiKey, opts.model, contents);
+    let res = await callGemini(opts.apiKey, opts.model, system, contents);
     // Free daily limit used up (or model unavailable)? Quietly try the lighter model.
     if ((res.status === 429 || res.status === 404) && opts.model !== BACKUP_MODEL) {
-      res = await callGemini(opts.apiKey, BACKUP_MODEL, contents);
+      res = await callGemini(opts.apiKey, BACKUP_MODEL, system, contents);
     }
 
     if (res.status === 400 || res.status === 401 || res.status === 403) {

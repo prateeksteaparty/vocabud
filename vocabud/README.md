@@ -1,18 +1,30 @@
 # VocaBud
 
-A cosy, subscription-free UK English vocab app for Android (phone and tablet).
+A cosy, subscription-free vocab app for Android (phone and tablet). Learn **German** (default) or **UK English**: pick in ⚙︎ Settings.
 
 - Import your own words from a CSV file
 - Flashcards show an example sentence and ask what the word means
 - Tap to reveal, swipe right if you knew it, swipe left if not
 - Missed words come back later in the same session; known words come back after 1, 3, 7, 14, 30 then 60 days
-- Mic button opens a voice tutor: ask out loud, it answers out loud in a British voice (you can also type)
+- 🔊 on each card reads the sentence in a native voice (German or British)
+- Mic button opens a voice tutor: ask out loud in English, it answers out loud (you can also type)
 
 Built with React Native + Expo. Everything is stored on your device.
 
 ## CSV format
 
 First row is a header. Columns can be in any order; `sentence` is optional.
+German headers work too (`Wort;Bedeutung;Satz`), and so do `;` separators from German Excel.
+For German nouns, put the article in the word (`der Regenschirm`). The tutor always tells you der/die/das anyway.
+Save as **CSV UTF-8** if you can; older "CSV (Trennzeichen-getrennt)" files are handled as well.
+
+```csv
+word,meaning,sentence
+der Regenschirm,umbrella,"Vergiss deinen Regenschirm nicht, es regnet."
+aufräumen,to tidy up,"Ich muss heute mein Zimmer aufräumen."
+```
+
+UK English example:
 
 ```csv
 word,meaning,sentence

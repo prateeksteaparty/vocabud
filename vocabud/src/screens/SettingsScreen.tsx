@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, Vi
 import { colors, fonts, radius } from "../theme";
 import { Settings } from "../types";
 import { MODELS } from "../ai";
+import { LANGUAGES, LanguageCode } from "../languages";
 
 
 type Props = { settings: Settings; onSave: (s: Settings) => void; onBack: () => void };
@@ -16,6 +17,19 @@ export default function SettingsScreen({ settings, onSave, onBack }: Props) {
         <Text style={styles.back}>← back</Text>
       </Pressable>
       <Text style={styles.title}>Settings</Text>
+
+      <Text style={styles.label}>I'm learning</Text>
+      <View style={styles.langRow}>
+        {(Object.keys(LANGUAGES) as LanguageCode[]).map((code) => (
+          <Pressable
+            key={code}
+            onPress={() => setDraft({ ...draft, language: code })}
+            style={[styles.option, styles.langOption, draft.language === code && styles.optionOn]}
+          >
+            <Text style={styles.optionName}>{LANGUAGES[code].name}</Text>
+          </Pressable>
+        ))}
+      </View>
 
       <Text style={styles.label}>Gemini API key (free)</Text>
       <TextInput
@@ -84,6 +98,8 @@ const styles = StyleSheet.create({
   link: { color: colors.accent, fontWeight: "600" },
   note: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   option: { backgroundColor: colors.card, borderRadius: 16, padding: 14, borderWidth: 1.5, borderColor: colors.line },
+  langRow: { flexDirection: "row", gap: 10 },
+  langOption: { flex: 1, alignItems: "center" },
   optionOn: { borderColor: colors.accent },
   optionName: { color: colors.ink, fontSize: 15, fontWeight: "600" },
   optionNote: { color: colors.muted, fontSize: 13, marginTop: 2 },

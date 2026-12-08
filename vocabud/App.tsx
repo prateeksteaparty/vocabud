@@ -50,6 +50,7 @@ export default function App() {
       {screen.name === "home" && (
         <HomeScreen
           cards={cards}
+          language={settings.language}
           onAddCards={(added) => updateCards([...cards, ...added])}
           onClear={() => updateCards([])}
           onStudy={(practiceAll) => {

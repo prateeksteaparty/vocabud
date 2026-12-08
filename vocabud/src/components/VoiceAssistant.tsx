@@ -52,7 +52,7 @@ export default function VoiceAssistant({ card, settings, onClose, onOpenSettings
     const before = history;
     setHistory([...before, { role: "user", content: question }]);
     setThinking(true);
-    const answer = await askTutor({ apiKey: settings.apiKey, model: settings.model, card, history: before, question });
+    const answer = await askTutor({ apiKey: settings.apiKey, model: settings.model, language: settings.language, card, history: before, question });
     setThinking(false);
     setHistory([...before, { role: "user", content: question }, { role: "assistant", content: answer }]);
     setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
@@ -93,7 +93,7 @@ export default function VoiceAssistant({ card, settings, onClose, onOpenSettings
         {history.length === 0 && (
           <Text style={styles.empty}>
             {card
-              ? `Tap the mic and ask something like “How do I use ${card.word} in a sentence?”`
+              ? `Tap the mic and ask something like “How do I use ${card.word} in a sentence?” or “Is it der, die or das?”`
               : "Tap the mic and ask about any word."}
           </Text>
         )}

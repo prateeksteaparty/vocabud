@@ -49,7 +49,7 @@ export default function StudyScreen({ initialQueue, settings, onUpdateCard, onBa
 
       {card ? (
         <View style={styles.cardArea}>
-          <SwipeCard card={card} onSwipe={handleSwipe} />
+          <SwipeCard card={card} language={settings.language} onSwipe={handleSwipe} />
         </View>
       ) : (
         <View style={styles.finished}>

@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { Card, Settings } from "./types";
 import { DEFAULT_MODEL, MODELS } from "./ai";
+import { DEFAULT_LANGUAGE } from "./languages";
 
 const CARDS_KEY = "vocabud.cards.v1";
 const SETTINGS_KEY = "vocabud.settings.v1";
@@ -21,7 +22,7 @@ export async function loadSettings(): Promise<Settings> {
   const raw = await AsyncStorage.getItem(SETTINGS_KEY);
   const base = raw ? JSON.parse(raw) : {};
   const apiKey = (await SecureStore.getItemAsync(API_KEY)) ?? "";
-  const settings = { model: DEFAULT_MODEL, speakAnswers: true, ...base, apiKey };
+  const settings = { language: DEFAULT_LANGUAGE, model: DEFAULT_MODEL, speakAnswers: true, ...base, apiKey };
   if (!MODELS.some((m) => m.id === settings.model)) settings.model = DEFAULT_MODEL;
   return settings;
 }

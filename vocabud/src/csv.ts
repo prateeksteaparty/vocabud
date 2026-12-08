@@ -1,9 +1,9 @@
 import Papa from "papaparse";
 import { Card } from "./types";
 
-const WORD = ["word", "term", "vocab", "vocabulary", "english", "front"];
-const MEANING = ["meaning", "definition", "translation", "back", "answer"];
-const SENTENCE = ["sentence", "example", "example sentence", "usage", "context"];
+const WORD = ["word", "term", "vocab", "vocabulary", "front", "german", "deutsch", "wort", "vokabel", "begriff"];
+const MEANING = ["meaning", "definition", "translation", "back", "answer", "english", "englisch", "bedeutung", "übersetzung", "ubersetzung"];
+const SENTENCE = ["sentence", "example", "example sentence", "usage", "context", "satz", "beispiel", "beispielsatz", "kontext"];
 
 function pick(row: Record<string, string>, names: string[]): string {
   for (const key of Object.keys(row)) {
@@ -21,8 +21,9 @@ export function makeId(word: string): string {
  * or without one (columns are then read as word, meaning, sentence).
  */
 export function parseCsv(text: string): Card[] {
-  const firstLine = text.split(/\r?\n/)[0]?.toLowerCase() ?? "";
-  const hasHeader = [...WORD, ...MEANING].some((h) => firstLine.includes(h));
+  text = text.replace(/^\uFEFF/, ""); // Excel adds an invisible marker at the start of UTF-8 files
+  const firstCells = (text.split(/\r?\n/)[0] ?? "").toLowerCase().split(/[,;\t]/).map((c) => c.trim().replace(/^"|"$/g, ""));
+  const hasHeader = firstCells.some((c) => [...WORD, ...MEANING].includes(c));
   const now = Date.now();
   const rows: { word: string; meaning: string; sentence: string }[] = [];
 

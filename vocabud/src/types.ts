@@ -9,7 +9,10 @@ export type Card = {
   wrong: number;
 };
 
+import { LanguageCode } from "./languages";
+
 export type Settings = {
+  language: LanguageCode;
   apiKey: string;
   model: string;
   speakAnswers: boolean;

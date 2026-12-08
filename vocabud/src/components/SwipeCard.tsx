@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
+import * as Speech from "expo-speech";
+import { LANGUAGES, LanguageCode } from "../languages";
 import { colors, fonts, radius } from "../theme";
 import { Card } from "../types";
 
@@ -8,13 +10,17 @@ const SWIPE_AT = 110;
 
 type Props = {
   card: Card;
+  language: LanguageCode;
   onSwipe: (knewIt: boolean) => void;
 };
 
 // Shows the sentence with the target word highlighted.
-function Sentence({ sentence, word }: { sentence: string; word: string }) {
+function Sentence({ sentence, word, articles }: { sentence: string; word: string; articles: string[] }) {
   if (!sentence) return <Text style={styles.sentence}>“{word}”</Text>;
-  const re = new RegExp(`(${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\w*)`, "i");
+  // "der Regenschirm" -> highlight "Regenschirm"; also catches endings like "Regenschirms".
+  const parts0 = word.trim().split(/\s+/);
+  const core = parts0.length > 1 && articles.includes(parts0[0].toLowerCase()) ? parts0.slice(1).join(" ") : word.trim();
+  const re = new RegExp(`(${core.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\wÀ-ÖØ-öø-ÿ]*)`, "i");
   const parts = sentence.split(re);
   return (
     <Text style={styles.sentence}>
@@ -31,7 +37,8 @@ function Sentence({ sentence, word }: { sentence: string; word: string }) {
   );
 }
 
-export default function SwipeCard({ card, onSwipe }: Props) {
+export default function SwipeCard({ card, language, onSwipe }: Props) {
+  const lang = LANGUAGES[language];
   const [revealed, setRevealed] = useState(false);
   const pan = useRef(new Animated.ValueXY()).current;
   const width = Dimensions.get("window").width;
@@ -76,9 +83,19 @@ export default function SwipeCard({ card, onSwipe }: Props) {
       >
         <Animated.Text style={[styles.stamp, styles.yes, { opacity: yesOpacity }]}>knew it</Animated.Text>
         <Animated.Text style={[styles.stamp, styles.no, { opacity: noOpacity }]}>not yet</Animated.Text>
+        <Pressable
+          style={styles.speaker}
+          hitSlop={12}
+          onPress={() => {
+            Speech.stop();
+            Speech.speak(card.sentence || card.word, { language: lang.voice, rate: 0.9 });
+          }}
+        >
+          <Text style={styles.speakerIcon}>🔊</Text>
+        </Pressable>
 
         <Pressable style={styles.inner} onPress={() => setRevealed((r) => !r)}>
-          <Sentence sentence={card.sentence} word={card.word} />
+          <Sentence sentence={card.sentence} word={card.word} articles={lang.articles} />
           <Text style={styles.question}>
             What does <Text style={styles.word}>{card.word}</Text> mean?
           </Text>
@@ -138,6 +155,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     zIndex: 2,
   },
+  speaker: { position: "absolute", bottom: 18, right: 18, zIndex: 3, padding: 8 },
+  speakerIcon: { fontSize: 22, opacity: 0.7 },
   yes: { left: 22, color: colors.good, borderColor: colors.good },
   no: { right: 22, color: colors.bad, borderColor: colors.bad },
   buttons: { flexDirection: "row", justifyContent: "space-between", marginTop: 18, gap: 14 },

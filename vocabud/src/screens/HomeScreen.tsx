@@ -2,20 +2,22 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { parseCsv } from "../csv";
-import { SAMPLE_CSV } from "../sample";
+import { SAMPLES } from "../sample";
+import { LANGUAGES, LanguageCode } from "../languages";
 import { dueCards } from "../srs";
 import { colors, fonts, radius } from "../theme";
 import { Card } from "../types";
 
 type Props = {
   cards: Card[];
+  language: LanguageCode;
   onAddCards: (cards: Card[]) => void;
   onClear: () => void;
   onStudy: (practiceAll: boolean) => void;
   onSettings: () => void;
 };
 
-export default function HomeScreen({ cards, onAddCards, onClear, onStudy, onSettings }: Props) {
+export default function HomeScreen({ cards, language, onAddCards, onClear, onStudy, onSettings }: Props) {
   const due = dueCards(cards).length;
   const learned = cards.filter((c) => c.box >= 3).length;
   const learning = cards.filter((c) => c.box > 0 && c.box < 3).length;
@@ -27,7 +29,7 @@ export default function HomeScreen({ cards, onAddCards, onClear, onStudy, onSett
     });
     if (res.canceled) return;
     try {
-      const text = await new File(res.assets[0].uri).text();
+      const text = await readText(new File(res.assets[0].uri));
       const parsed = parseCsv(text);
       if (parsed.length === 0) {
         Alert.alert("No words found", "Your CSV needs at least a word and a meaning column.");
@@ -70,14 +72,14 @@ export default function HomeScreen({ cards, onAddCards, onClear, onStudy, onSett
       </Pressable>
 
       {cards.length === 0 && (
-        <Pressable style={styles.secondary} onPress={() => onAddCards(parseCsv(SAMPLE_CSV))}>
-          <Text style={styles.secondaryText}>Try a sample deck</Text>
+        <Pressable style={styles.secondary} onPress={() => onAddCards(parseCsv(SAMPLES[language]))}>
+          <Text style={styles.secondaryText}>Try a sample {LANGUAGES[language].name} deck</Text>
         </Pressable>
       )}
 
       <Text style={styles.help}>
         CSV format: a header row with word, meaning, sentence. Example:{"\n"}
-        knackered,very tired,"I'm absolutely knackered."
+        {language === "de" ? 'der Regenschirm,umbrella,"Vergiss deinen Regenschirm nicht."' : 'knackered,very tired,"I\'m absolutely knackered."'}
       </Text>
 
       {cards.length > 0 && (
@@ -94,6 +96,16 @@ export default function HomeScreen({ cards, onAddCards, onClear, onStudy, onSett
       )}
     </ScrollView>
   );
+}
+
+// Most CSVs are UTF-8. Older German Excel saves Windows-1252, which breaks ä ö ü ß, so fall back to that.
+async function readText(file: File): Promise<string> {
+  const text = await file.text();
+  if (!text.includes("\uFFFD")) return text;
+  const bytes = await file.bytes();
+  let out = "";
+  for (const b of bytes) out += String.fromCharCode(b);
+  return out;
 }
 
 function Stat({ n, label }: { n: number; label: string }) {
