@@ -1,11 +1,7 @@
 import Papa from "papaparse";
 import { SAMPLE_EN } from "../sample";
 import { Level } from "../types";
-import { A1 } from "./a1";
-import { A2 } from "./a2";
-import { B1 } from "./b1";
-import { B2 } from "./b2";
-import { C1 } from "./c1";
+import { LEVEL_WORDS as L } from "./levels";
 import * as T from "./themes";
 import { Collection, Entry } from "./types";
 
@@ -21,11 +17,11 @@ const theme = (id: string, title: string, subtitle: string, emoji: string, words
 });
 
 export const COLLECTIONS: Collection[] = [
-  level("de-a1", "A1 · Beginner", "Goethe A1 level words (unofficial list)", "🌱", A1),
-  level("de-a2", "A2 · Elementary", "Goethe A2 level words (unofficial list)", "🌿", A2),
-  level("de-b1", "B1 · Intermediate", "Goethe B1 level words (unofficial list)", "🌳", B1),
-  level("de-b2", "B2 · Upper intermediate", "Goethe B2 level words (unofficial list)", "🏔️", B2),
-  level("de-c1", "C1 · Advanced", "Goethe C1 level words and idioms (unofficial list)", "🎓", C1),
+  level("de-a1", "A1 · Beginner", "Goethe A1 level words (unofficial list)", "🌱", L.A1),
+  level("de-a2", "A2 · Elementary", "Goethe A2 level words (unofficial list)", "🌿", L.A2),
+  level("de-b1", "B1 · Intermediate", "Goethe B1 level words (unofficial list)", "🌳", L.B1),
+  level("de-b2", "B2 · Upper intermediate", "Goethe B2 level words (unofficial list)", "🏔️", L.B2),
+  level("de-c1", "C1 · Advanced", "Goethe C1 level words and idioms (unofficial list)", "🎓", L.C1),
   theme("de-phrases", "Everyday phrases", "Greetings and things people say all the time", "💬", T.PHRASES),
   theme("de-verbs", "Common verbs", "Including separable and modal verbs", "🏃", T.VERBS),
   theme("de-adjectives", "Adjectives", "Describing people and things", "✨", T.ADJECTIVES),

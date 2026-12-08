@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, BackHandler, StyleSheet, View } from "react-native";
+import { ActivityIndicator, AppState, BackHandler, Platform, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
+import * as NavigationBar from "expo-navigation-bar";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import TabBar, { Tab } from "./src/components/TabBar";
 import HomeScreen from "./src/screens/HomeScreen";
 import StudyScreen from "./src/screens/StudyScreen";
@@ -26,13 +28,42 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 type Overlay = { name: "study"; queue: Card[] } | { name: "collection"; id: string } | null;
 
+// Full screen: hide Android's back / home / recents bar. Swipe up from the bottom edge to show it briefly.
+function hideNavBar() {
+  if (Platform.OS === "android") NavigationBar.setVisibilityAsync("hidden").catch(() => {});
+}
+
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Main />
+    </SafeAreaProvider>
+  );
+}
+
+function Main() {
   const [cards, setCards] = useState<Card[] | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [log, setLog] = useState<ActivityLog>({});
   const [tab, setTab] = useState<Tab>("home");
   const [overlay, setOverlay] = useState<Overlay>(null);
+
+  useEffect(() => {
+    hideNavBar();
+    // Android shows the bar again after the keyboard or another app, so hide it again on return.
+    const sub = AppState.addEventListener("change", (s) => s === "active" && hideNavBar());
+    const vis =
+      Platform.OS === "android"
+        ? NavigationBar.addVisibilityListener(({ visibility }) => {
+            if (visibility === "visible") setTimeout(hideNavBar, 3000);
+          })
+        : null;
+    return () => {
+      sub.remove();
+      vis?.remove();
+    };
+  }, []);
 
   useEffect(() => {
     Promise.all([loadCards(), loadSettings(), loadProfile(), loadLog()]).then(([c, s, p, l]) => {

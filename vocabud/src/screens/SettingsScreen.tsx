@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import Constants from "expo-constants";
 import { MODELS } from "../ai";
 import { Button, Chip, Panel, Title } from "../components/ui";
 import { LANGUAGES, LanguageCode } from "../languages";
@@ -116,6 +117,12 @@ export default function SettingsScreen({ settings, profile, onSave, onProfile, o
           <Text style={styles.danger}>Delete all words</Text>
         </Pressable>
       </View>
+
+      <View style={styles.credit}>
+        <Image source={require("../../assets/splash-icon.png")} style={{ width: 56, height: 56 }} />
+        <Text style={styles.creditText}>VocaBuddy · v{Constants.expoConfig?.version ?? "1"}</Text>
+        <Text style={styles.creditBy}>Created with ☕ by Pratik</Text>
+      </View>
     </ScrollView>
   );
 }
@@ -139,5 +146,8 @@ const styles = StyleSheet.create({
   optionName: { color: colors.ink, fontSize: 15, fontWeight: "600" },
   optionNote: { color: colors.muted, fontSize: 13, marginTop: 2 },
   switchRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  credit: { alignItems: "center", gap: 4, marginTop: 36, opacity: 0.9 },
+  creditText: { color: colors.muted, fontSize: 12 },
+  creditBy: { fontFamily: fonts.serif, color: colors.ink, fontSize: 16 },
   danger: { color: colors.bad, textAlign: "center", fontSize: 14 },
 });

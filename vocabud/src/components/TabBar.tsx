@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../theme";
 
 export type Tab = "home" | "collections" | "stats" | "profile";
@@ -11,8 +12,9 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
 ];
 
 export default function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, { paddingBottom: 14 + insets.bottom }]}>
       {TABS.map((t) => {
         const on = t.id === tab;
         return (

@@ -1,5 +1,5 @@
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import * as Speech from "expo-speech";
+import { say } from "../speech";
 import { findCollection } from "../collections";
 import { cardsFrom, cardsIn, norm } from "../collections/add";
 import { Bar, Button } from "../components/ui";
@@ -26,7 +26,7 @@ const STATUS = {
 export default function CollectionDetailScreen({ id, cards, onBack, onAddCards, onRemove, onStudyDeck }: Props) {
   const col = findCollection(id);
   if (!col) return null;
-  const voice = LANGUAGES[col.language].voice;
+  const spoken = LANGUAGES[col.language].spoken;
   const mine = cardsIn(col, cards);
   const byWord = new Map(mine.map((c) => [norm(c.word), c]));
   const missing = col.words.length - byWord.size;
@@ -91,8 +91,7 @@ export default function CollectionDetailScreen({ id, cards, onBack, onAddCards, 
           <Pressable
             style={styles.word}
             onPress={() => {
-              Speech.stop();
-              Speech.speak(word, { language: voice, rate: 0.9 });
+              say(word, spoken);
             }}
           >
             <View style={styles.wordTop}>

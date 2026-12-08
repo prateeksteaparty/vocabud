@@ -4,11 +4,14 @@ A cosy, subscription-free vocab app for Android (phone and tablet). Learn **Germ
 
 - **Continue with Google** sign-in (free, see [GOOGLE_LOGIN.md](GOOGLE_LOGIN.md) to switch it on)
 - Quick welcome questions: why you're learning, your level, and a daily goal
-- **Collections**: 22 ready-made decks, about 850 words. German levels A1 to C1 (unofficial lists) plus themes like verbs, food, travel and feelings. Tap a deck to see every word, then add it with one tap
+- **Collections**: 22 ready-made decks, about 3,400 words. German levels A1 (650), A2 (556), B1 (685), B2 (435) and C1 (406), unofficial lists with original example sentences, plus themes like verbs, food, travel and feelings. Tap a deck to see every word, then add it with one tap
 - Flashcards with an example sentence: tap anywhere to reveal, swipe right if you knew it, left if not
 - Smart repeats: missed words come back in the same session; known words return after 1, 3, 7, 14, 30 and 60 days
 - **Stats**: streak, best streak, daily goal, 14-day chart, progress per collection
-- 🔊 reads each card in a native voice; 🎙 opens a free AI tutor (Google Gemini) you can talk to
+- 🔊 reads each card in a native voice; 🎙 opens a free AI tutor (Google Gemini) you can talk to. German parts of an answer are spoken in a German voice, English parts in a British voice. Switch the mic between English and German
+- Full screen: the Android back/home bar hides (swipe up from the bottom to show it)
+
+Tip for the best voices on Samsung: Settings → General management → Text-to-speech → set **Google** as the engine, then download the German (Deutschland) and English (UK) voices.
 - Import your own CSV too
 
 Everything is stored on your device.
@@ -92,4 +95,4 @@ npx expo start                                              # live reload while 
 
 Expo Go won't work for this app because speech recognition needs native code; use the development build above.
 
-Code map: `src/screens` (Home, Study, Settings), `src/components/SwipeCard.tsx` (the card), `src/components/VoiceAssistant.tsx` (mic + tutor), `src/ai.ts` (Claude call), `src/csv.ts` (import), `src/srs.ts` (review schedule), `src/theme.ts` (colours).
+Code map: `src/screens` (Home, Study, Settings), `src/components/SwipeCard.tsx` (the card), `src/components/VoiceAssistant.tsx` (mic + tutor), `src/ai.ts` (Gemini call), `src/speech.ts` (voices), `src/collections` (decks; level lists in `data/` as `word|meaning|sentence` lines), `src/csv.ts` (import), `src/srs.ts` (review schedule), `src/theme.ts` (colours).

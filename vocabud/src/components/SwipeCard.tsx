@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import * as Speech from "expo-speech";
+import { say } from "../speech";
 import { LANGUAGES, LanguageCode } from "../languages";
 import { colors, fonts, radius } from "../theme";
 import { Card } from "../types";
@@ -97,8 +97,7 @@ export default function SwipeCard({ card, language, onSwipe }: Props) {
           style={styles.speaker}
           hitSlop={12}
           onPress={() => {
-            Speech.stop();
-            Speech.speak(card.sentence || card.word, { language: lang.voice, rate: 0.9 });
+            say(card.sentence || card.word, lang.spoken);
           }}
         >
           <Text style={styles.speakerIcon}>🔊</Text>

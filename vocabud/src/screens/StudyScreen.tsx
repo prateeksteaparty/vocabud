@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SwipeCard from "../components/SwipeCard";
 import VoiceAssistant from "../components/VoiceAssistant";
 import { markRight, markWrong } from "../srs";
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export default function StudyScreen({ initialQueue, settings, level, onReview, onBack, onSettings }: Props) {
+  const insets = useSafeAreaInsets();
   const [queue, setQueue] = useState(initialQueue);
   const [done, setDone] = useState(0);
   const [missed, setMissed] = useState(0);
@@ -42,7 +44,7 @@ export default function StudyScreen({ initialQueue, settings, level, onReview, o
   }
 
   return (
-    <View style={styles.page}>
+    <View style={[styles.page, { paddingBottom: insets.bottom }]}>
       <View style={styles.top}>
         <Pressable onPress={onBack} hitSlop={12}>
           <Text style={styles.back}>← back</Text>
@@ -67,7 +69,7 @@ export default function StudyScreen({ initialQueue, settings, level, onReview, o
       )}
 
       {!assistantOpen && (
-        <Pressable style={styles.fab} onPress={() => setAssistantOpen(true)}>
+        <Pressable style={[styles.fab, { bottom: 24 + insets.bottom }]} onPress={() => setAssistantOpen(true)}>
           <Text style={styles.fabIcon}>🎙</Text>
         </Pressable>
       )}
