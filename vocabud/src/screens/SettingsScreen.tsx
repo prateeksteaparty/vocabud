@@ -2,11 +2,8 @@ import { useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { colors, fonts, radius } from "../theme";
 import { Settings } from "../types";
+import { MODELS } from "../ai";
 
-const MODELS = [
-  { id: "claude-opus-5-5", name: "Claude Opus 5.5", note: "smartest answers" },
-  { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", note: "much cheaper, still good for word help" },
-];
 
 type Props = { settings: Settings; onSave: (s: Settings) => void; onBack: () => void };
 
@@ -20,21 +17,21 @@ export default function SettingsScreen({ settings, onSave, onBack }: Props) {
       </Pressable>
       <Text style={styles.title}>Settings</Text>
 
-      <Text style={styles.label}>Anthropic API key</Text>
+      <Text style={styles.label}>Gemini API key (free)</Text>
       <TextInput
         value={draft.apiKey}
         onChangeText={(apiKey) => setDraft({ ...draft, apiKey: apiKey.trim() })}
-        placeholder="sk-ant-..."
+        placeholder="AIza..."
         placeholderTextColor={colors.muted}
         secureTextEntry
         autoCapitalize="none"
         autoCorrect={false}
         style={styles.input}
       />
-      <Pressable onPress={() => Linking.openURL("https://platform.claude.com/settings/keys")}>
-        <Text style={styles.link}>Get a key at platform.claude.com →</Text>
+      <Pressable onPress={() => Linking.openURL("https://aistudio.google.com/apikey")}>
+        <Text style={styles.link}>Get a free key at aistudio.google.com →</Text>
       </Pressable>
-      <Text style={styles.note}>Your key stays on this device, in its encrypted keystore. You only pay for what you use.</Text>
+      <Text style={styles.note}>Free, no card needed. Your key stays on this device, in its encrypted keystore. On the free tier Google may use your questions to improve its products, so don't ask anything private.</Text>
 
       <Text style={styles.label}>AI model</Text>
       {MODELS.map((m) => (

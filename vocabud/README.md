@@ -41,17 +41,20 @@ You build in Expo's cloud for free, so you don't need Android Studio. Do this on
 
 To update the app later: change the code, bump `versionCode` in `app.json`, and run step 3 again. Installing the new APK keeps your words.
 
-## Turning on the AI tutor
+## Turning on the AI tutor (free)
 
-The tutor uses Claude through Anthropic's API. You pay per question, with no subscription.
+The tutor uses Google Gemini's free tier. No card, no subscription.
 
-1. Create an account at https://platform.claude.com and add a few dollars of credit (the minimum top-up is enough for a long time).
-2. Settings > API keys > Create key. Copy it.
-3. In VocaBud tap ⚙︎ and paste the key. It's stored in the phone's encrypted keystore.
+1. Go to https://aistudio.google.com/apikey and sign in with your Google account.
+2. Tap **Create API key** (accept the terms if asked) and copy the key. It starts with `AIza`.
+3. In VocaBud tap ⚙︎, paste the key and tap Save. It's stored in the phone's encrypted keystore.
 
-Model choice in Settings:
-- **Claude Opus 5.5** (default): best explanations. Roughly a tenth of a cent to a cent per question.
-- **Claude Haiku 5.5**: about 40× cheaper per token, still fine for "what does this mean / give me an example".
+Models in Settings:
+- **Gemini 3.8 Flash** (default): best explanations.
+- **Gemini 3.5 Flash-Lite**: faster, with a bigger free daily allowance.
+
+If the free daily limit runs out, the app switches to Flash-Lite automatically. Limits reset each day; you can see yours at https://aistudio.google.com/rate-limit.
+On the free tier Google may use what you ask to improve its products, so keep questions about vocab, not personal stuff.
 
 Voice input uses your phone's built-in Google speech recognition (free). Spoken replies use the phone's text-to-speech (free). For the nicest British voice: Settings > General management > Text-to-speech > Google > English (United Kingdom).
 

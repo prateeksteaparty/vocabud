@@ -1,15 +1,34 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { Card } from "./types";
 
+// Google Gemini, free tier. Key from https://aistudio.google.com/apikey
 export type Turn = { role: "user" | "assistant"; content: string };
+
+export const MODELS = [
+  { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", note: "smartest free model" },
+  { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash-Lite", note: "faster, more free questions per day" },
+];
+export const DEFAULT_MODEL = MODELS[0].id;
+const BACKUP_MODEL = MODELS[1].id;
 
 const SYSTEM = `You are a warm, patient British English tutor inside a flashcard app.
 The learner is studying UK English vocabulary and asks you questions out loud.
 Your reply is read aloud, so:
 - answer in 2 to 4 short, natural spoken sentences
-- no markdown, bullet points, emojis or headings
+- no markdown, asterisks, bullet points, emojis or headings
 - use British spelling and everyday British examples
 - if helpful, give one fresh example sentence and a quick tip to remember the word`;
+
+async function callGemini(apiKey: string, model: string, contents: unknown) {
+  return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents,
+      generationConfig: { maxOutputTokens: 2048 },
+    }),
+  });
+}
 
 export async function askTutor(opts: {
   apiKey: string;
@@ -18,47 +37,42 @@ export async function askTutor(opts: {
   history: Turn[];
   question: string;
 }): Promise<string> {
-  const client = new Anthropic({ apiKey: opts.apiKey, dangerouslyAllowBrowser: true });
-
   const context = opts.card
     ? `Current flashcard: word "${opts.card.word}", meaning "${opts.card.meaning}", example sentence "${opts.card.sentence}".`
     : "No flashcard is open right now.";
 
-  const messages: Anthropic.Beta.BetaMessageParam[] = [
-    ...opts.history.map((t) => ({ role: t.role, content: t.content })),
-    { role: "user", content: `${context}\n\nLearner asks: ${opts.question}` },
+  const contents = [
+    ...opts.history.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.content }] })),
+    { role: "user", parts: [{ text: `${context}\n\nLearner asks: ${opts.question}` }] },
   ];
 
-  const isHaiku = opts.model.startsWith("claude-haiku");
-
   try {
-    const response = await client.beta.messages.create({
-      model: opts.model,
-      max_tokens: 4000,
-      system: SYSTEM,
-      output_config: { effort: "low" },
-      // If the main model declines, the API retries on a fallback model automatically.
-      ...(isHaiku ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
-      messages,
-    });
+    let res = await callGemini(opts.apiKey, opts.model, contents);
+    // Free daily limit used up (or model unavailable)? Quietly try the lighter model.
+    if ((res.status === 429 || res.status === 404) && opts.model !== BACKUP_MODEL) {
+      res = await callGemini(opts.apiKey, BACKUP_MODEL, contents);
+    }
 
-    if (response.stop_reason === "refusal") {
-      return "Sorry, I can't help with that one. Try asking about the word in a different way.";
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
+      return "Your Gemini key doesn't seem to work. Please check it in Settings.";
     }
-    const text = response.content
-      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
-      .map((b) => b.text)
+    if (res.status === 429) {
+      return "You've used today's free questions. They reset tomorrow, so try again then.";
+    }
+    if (!res.ok) {
+      return `Something went wrong talking to the AI (error ${res.status}).`;
+    }
+
+    const data = await res.json();
+    const parts: { text?: string; thought?: boolean }[] = data?.candidates?.[0]?.content?.parts ?? [];
+    const text = parts
+      .filter((p) => p.text && !p.thought)
+      .map((p) => p.text)
       .join(" ")
+      .replace(/[*_#`]/g, "")
       .trim();
-    return text || "Hmm, I didn't get an answer. Could you ask again?";
-  } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError) {
-      return "Your API key doesn't seem to work. Please check it in Settings.";
-    } else if (error instanceof Anthropic.RateLimitError) {
-      return "I'm getting too many questions at once. Give me a moment and try again.";
-    } else if (error instanceof Anthropic.APIError) {
-      return `Something went wrong talking to the AI (error ${error.status}).`;
-    }
+    return text || "Hmm, I didn't get an answer. Could you ask that another way?";
+  } catch {
     return "I couldn't reach the AI. Are you connected to the internet?";
   }
 }

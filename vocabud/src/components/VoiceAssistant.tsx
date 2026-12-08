@@ -45,7 +45,7 @@ export default function VoiceAssistant({ card, settings, onClose, onOpenSettings
 
   async function ask(question: string) {
     if (!settings.apiKey) {
-      setHistory((h) => [...h, { role: "assistant", content: "Add your AI key in Settings first, then ask me anything." }]);
+      setHistory((h) => [...h, { role: "assistant", content: "Add your free Gemini key in Settings first, then ask me anything." }]);
       return;
     }
     Speech.stop();
