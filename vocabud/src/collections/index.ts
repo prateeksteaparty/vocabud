@@ -10,8 +10,8 @@ const ukSlang: Entry[] = Papa.parse<string[]>(SAMPLE_EN.trim(), { skipEmptyLines
   .map((r) => [r[0], r[1], r[2]] as Entry);
 
 export const COLLECTIONS: Collection[] = [
-  { id: "de-a1", title: "Goethe A1 level", subtitle: "Core beginner words for the A1 exam (my own list, not the official one)", language: "de", words: A1 },
-  { id: "de-a2", title: "Goethe A2 level", subtitle: "Next-step words for the A2 exam (my own list, not the official one)", language: "de", words: A2 },
+  { id: "de-a1", title: "Goethe A1 level", subtitle: "Core beginner words for the A1 exam (unofficial list)", language: "de", words: A1 },
+  { id: "de-a2", title: "Goethe A2 level", subtitle: "Next-step words for the A2 exam (unofficial list)", language: "de", words: A2 },
   { id: "de-phrases", title: "Everyday phrases", subtitle: "Greetings and things people say all the time", language: "de", words: T.PHRASES },
   { id: "de-verbs", title: "Common verbs", subtitle: "Including separable and modal verbs", language: "de", words: T.VERBS },
   { id: "de-adjectives", title: "Adjectives", subtitle: "Describing people and things", language: "de", words: T.ADJECTIVES },
