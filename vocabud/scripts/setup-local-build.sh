@@ -52,7 +52,22 @@ export PATH="$PATH:$SDK/cmdline-tools/latest/bin:$SDK/platform-tools"
 
 say "Installing Android SDK pieces (a few GB, takes a while)"
 yes | sdkmanager --licenses >/dev/null || true
-sdkmanager "platform-tools" "platforms;$PLATFORM" "build-tools;$BUILD_TOOLS" "ndk;$NDK_VERSION" "cmake;3.22.1"
+# Package names change between Android releases (e.g. android-37 vs android-37.0),
+# so look up what Google actually offers and pick the closest match.
+LIST=$(sdkmanager --list 2>/dev/null | awk -F'|' '{gsub(/ /,"",$1); print $1}' | sort -u)
+pick() { # pick <prefix> <wanted>: exact match, else newest that starts with wanted, else newest with prefix
+  local prefix="$1" want="$2" hit
+  hit=$(echo "$LIST" | grep -x "$prefix;$want" | head -1)
+  [ -z "$hit" ] && hit=$(echo "$LIST" | grep "^$prefix;$want" | grep -vi "rc\|preview\|ext" | sort -V | tail -1)
+  [ -z "$hit" ] && hit=$(echo "$LIST" | grep "^$prefix;" | grep -vi "rc\|preview\|ext" | sort -V | tail -1)
+  echo "$hit"
+}
+PLAT_PKG=$(pick platforms "$PLATFORM")
+TOOLS_PKG=$(pick build-tools "$BUILD_TOOLS")
+echo "Using: $PLAT_PKG, $TOOLS_PKG, ndk;$NDK_VERSION"
+sdkmanager "platform-tools" "cmake;3.22.1" "ndk;$NDK_VERSION"
+# If these two don't match exactly, the build downloads the right ones itself (licenses are accepted above).
+sdkmanager "$PLAT_PKG" "$TOOLS_PKG" || echo "(Skipped $PLAT_PKG / $TOOLS_PKG; the build will fetch what it needs.)"
 
 say "Limiting Gradle memory so 10 GB RAM is enough"
 mkdir -p "$HOME/.gradle"
