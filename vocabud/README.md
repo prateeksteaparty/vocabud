@@ -4,7 +4,7 @@ A cosy, subscription-free vocab app for Android (phone and tablet). Learn **Germ
 
 - **Continue with Google** sign-in (free, see [GOOGLE_LOGIN.md](GOOGLE_LOGIN.md) to switch it on)
 - Quick welcome questions: why you're learning, your level, and a daily goal
-- **Collections**: 22 ready-made decks, about 3,400 words. German levels A1 (650), A2 (556), B1 (685), B2 (435) and C1 (406), unofficial lists with original example sentences, plus themes like verbs, food, travel and feelings. Tap a deck to see every word, then add it with one tap
+- **Collections**: 22 ready-made decks, over 3,000 words. German levels A1 (650), A2 (556), B1 (685), B2 (435) and C1 (406), unofficial lists with original example sentences, plus themes like verbs, food, travel and feelings. Tap a deck to see every word, then add it with one tap
 - Flashcards with an example sentence: tap anywhere to reveal, swipe right if you knew it, left if not
 - Smart repeats: missed words come back in the same session; known words return after 1, 3, 7, 14, 30 and 60 days
 - **Stats**: streak, best streak, daily goal, 14-day chart, progress per collection
