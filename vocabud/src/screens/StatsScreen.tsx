@@ -1,9 +1,10 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { COLLECTIONS } from "../collections";
+import { allCollections } from "../collections";
 import { cardsIn } from "../collections/add";
 import { Bar, Panel, Sub, Title } from "../components/ui";
 import { LanguageCode } from "../languages";
 import { bestStreak, cardStatus, currentStreak, dayKey, lastDays, totals } from "../stats";
+import Pic from "../components/Pic";
 import { colors, fonts } from "../theme";
 import { ActivityLog, Card, Profile } from "../types";
 
@@ -19,7 +20,7 @@ export default function StatsScreen({ cards, log, profile, language }: Props) {
   const counts = { new: 0, learning: 0, learned: 0 };
   cards.forEach((c) => counts[cardStatus(c)]++);
   const goalDays = days.filter((d) => d.reviewed >= profile.dailyGoal).length;
-  const decks = COLLECTIONS.filter((c) => c.language === language)
+  const decks = allCollections().filter((c) => c.language === language)
     .map((col) => {
       const mine = cardsIn(col, cards);
       return { col, mine: mine.length, learned: mine.filter((c) => cardStatus(c) === "learned").length };
@@ -30,12 +31,12 @@ export default function StatsScreen({ cards, log, profile, language }: Props) {
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Title>Your progress</Title>
-      <Sub>Keep the flame going 🔥</Sub>
+      <Sub>Keep the flame going</Sub>
 
       <View style={styles.row}>
-        <Big n={`🔥 ${streak}`} label="day streak" />
-        <Big n={`🏆 ${best}`} label="best streak" />
-        <Big n={`${Math.min(today, profile.dailyGoal)}/${profile.dailyGoal}`} label="today" />
+        <Big pic="🔥" n={`${streak}`} label="day streak" />
+        <Big pic="🏆" n={`${best}`} label="best streak" />
+        <Big pic="🎯" n={`${Math.min(today, profile.dailyGoal)}/${profile.dailyGoal}`} label="today" />
       </View>
 
       <Panel style={{ gap: 12 }}>
@@ -87,9 +88,10 @@ export default function StatsScreen({ cards, log, profile, language }: Props) {
           {decks.map(({ col, mine, learned }) => (
             <View key={col.id} style={{ gap: 6 }}>
               <View style={styles.between}>
-                <Text style={styles.deck}>
-                  {col.emoji} {col.title}
-                </Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+                  <Pic emoji={col.emoji} size={22} />
+                  <Text style={styles.deck}>{col.title}</Text>
+                </View>
                 <Text style={styles.small}>
                   {learned}/{col.words.length}
                 </Text>
@@ -116,8 +118,9 @@ export default function StatsScreen({ cards, log, profile, language }: Props) {
   );
 }
 
-const Big = ({ n, label }: { n: string; label: string }) => (
+const Big = ({ n, label, pic }: { n: string; label: string; pic: string }) => (
   <View style={styles.big}>
+    <Pic emoji={pic} size={30} />
     <Text style={styles.bigN}>{n}</Text>
     <Text style={styles.small}>{label}</Text>
   </View>

@@ -29,7 +29,8 @@ export default function LoginScreen({ onSignedIn, onSkip }: Props) {
   return (
     <View style={styles.page}>
       <View style={styles.center}>
-        <Image source={require("../../assets/logo.png")} style={styles.logo} resizeMode="contain" />
+        <Image source={require("../../assets/logo-round.png")} style={styles.logo} resizeMode="contain" />
+        <Text style={styles.brand}>VocaBuddy</Text>
         <Text style={styles.tag}>Your cosy little vocab buddy.{"\n"}A few cards a day, no subscriptions.</Text>
       </View>
 
@@ -61,7 +62,8 @@ export default function LoginScreen({ onSignedIn, onSkip }: Props) {
 const styles = StyleSheet.create({
   page: { flex: 1, padding: 28, paddingTop: 80, justifyContent: "space-between" },
   center: { alignItems: "center", gap: 24 },
-  logo: { width: 280, height: 210 },
+  logo: { width: 190, height: 190, borderRadius: 95, marginBottom: 18 },
+  brand: { fontFamily: fonts.serif, fontSize: 40, color: colors.ink, marginBottom: 6 },
   tag: { fontFamily: fonts.serif, fontSize: 20, lineHeight: 28, color: colors.ink, textAlign: "center" },
   bottom: { gap: 14, paddingBottom: 20, width: "100%", maxWidth: 440, alignSelf: "center" },
   google: {

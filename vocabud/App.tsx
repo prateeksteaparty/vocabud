@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as NavigationBar from "expo-navigation-bar";
 import { scheduleReminders, welcome } from "./src/notify";
+import { warmUpSpeech } from "./src/speech";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import TabBar, { Tab } from "./src/components/TabBar";
 import HomeScreen from "./src/screens/HomeScreen";
@@ -14,11 +15,13 @@ import CollectionDetailScreen from "./src/screens/CollectionDetailScreen";
 import StatsScreen from "./src/screens/StatsScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import OnboardingScreen from "./src/screens/OnboardingScreen";
-import { LEVEL_DECK, findCollection } from "./src/collections";
-import { cardsFrom } from "./src/collections/add";
+import { LEVEL_DECK, findCollection, setUserCollections } from "./src/collections";
+import { Collection, Entry } from "./src/collections/types";
+import { cardsFrom, norm } from "./src/collections/add";
+import { makeId } from "./src/csv";
 import { signOutGoogle } from "./src/auth";
 import {
-  loadCards, loadLog, loadProfile, loadSettings, saveCards, saveLog, saveProfile, saveSettings,
+  loadCards, loadLog, loadMyCollections, loadProfile, loadSettings, saveCards, saveLog, saveMyCollections, saveProfile, saveSettings,
 } from "./src/storage";
 import { dueCards, shuffle } from "./src/srs";
 import { recordReview } from "./src/stats";
@@ -47,11 +50,18 @@ function Main() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [log, setLog] = useState<ActivityLog>({});
+  const [myCols, setMyCols] = useState<Collection[]>([]);
+  const updateMyCols = (next: Collection[]) => {
+    setUserCollections(next);
+    setMyCols(next);
+    saveMyCollections(next);
+  };
   const [tab, setTab] = useState<Tab>("home");
   const [overlay, setOverlay] = useState<Overlay>(null);
 
   useEffect(() => {
     hideNavBar();
+    if (Platform.OS === "android") warmUpSpeech();
     // Android shows the bar again after the keyboard or another app, so hide it again on return.
     const sub = AppState.addEventListener("change", (s) => s === "active" && hideNavBar());
     const vis =
@@ -67,6 +77,10 @@ function Main() {
   }, []);
 
   useEffect(() => {
+    loadMyCollections().then((m) => {
+      setUserCollections(m);
+      setMyCols(m);
+    });
     Promise.all([loadCards(), loadSettings(), loadProfile(), loadLog()]).then(([c, s, p, l]) => {
       setCards(c);
       setSettings(s);
@@ -193,6 +207,27 @@ function Main() {
           const drop = new Set(ids);
           updateCards(cards.filter((c) => !drop.has(c.id)));
         }}
+        settings={settings}
+        onAddWord={(entry: Entry) => {
+          const id = overlay.id;
+          updateMyCols(myCols.map((c) => (c.id === id ? { ...c, words: [entry, ...c.words.filter((w) => norm(w[0]) !== norm(entry[0]))] } : c)));
+          // A new word goes straight into your cards too, ready to study.
+          if (!cards.some((c) => norm(c.word) === norm(entry[0]))) {
+            const [word, meaning, sentence] = entry;
+            updateCards([...cards, { id: makeId(word), word, meaning, sentence, box: 0, due: Date.now(), right: 0, wrong: 0, deck: id }]);
+          }
+        }}
+        onDeleteWord={(word: string) => {
+          const id = overlay.id;
+          updateMyCols(myCols.map((c) => (c.id === id ? { ...c, words: c.words.filter((w) => norm(w[0]) !== norm(word)) } : c)));
+          updateCards(cards.filter((c) => !(c.deck === id && norm(c.word) === norm(word))));
+        }}
+        onDeleteCollection={() => {
+          const id = overlay.id;
+          updateMyCols(myCols.filter((c) => c.id !== id));
+          updateCards(cards.filter((c) => c.deck !== id));
+          setOverlay(null);
+        }}
         onStudyDeck={(deck) => {
           const due = dueCards(deck);
           startStudy((due.length ? due : shuffle(deck)).slice(0, studyGoal));
@@ -217,6 +252,14 @@ function Main() {
         language={settings.language}
         onOpen={(id) => setOverlay({ name: "collection", id })}
         onAddCards={(added) => updateCards([...cards, ...added])}
+        myCols={myCols}
+        onCreate={(title, emoji) => {
+          const col: Collection = {
+            id: `mine-${Date.now().toString(36)}`, title, subtitle: "My collection", emoji, language: settings.language, group: "mine", words: [],
+          };
+          updateMyCols([col, ...myCols]);
+          setOverlay({ name: "collection", id: col.id });
+        }}
       />
     );
   } else if (tab === "stats") {

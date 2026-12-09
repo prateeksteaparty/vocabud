@@ -45,4 +45,12 @@ export const LEVEL_DECK: Record<Level, string> = {
   A1: "de-a1", A2: "de-a2", B1: "de-b1", B2: "de-b2", C1: "de-c1",
 };
 
-export const findCollection = (id: string) => COLLECTIONS.find((c) => c.id === id);
+// Collections the user made themselves (kept in storage by App, registered here so every screen can find them).
+let USER: Collection[] = [];
+export const setUserCollections = (list: Collection[]) => {
+  USER = list;
+};
+
+export const findCollection = (id: string) => USER.find((c) => c.id === id) ?? COLLECTIONS.find((c) => c.id === id);
+
+export const allCollections = () => [...USER, ...COLLECTIONS];

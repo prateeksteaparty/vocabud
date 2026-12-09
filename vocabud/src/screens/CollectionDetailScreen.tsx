@@ -1,4 +1,8 @@
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { suggestEntry } from "../ai";
+import { Entry } from "../collections/types";
+import { Settings } from "../types";
 import { say } from "../speech";
 import { findCollection } from "../collections";
 import { cardsFrom, cardsIn, norm } from "../collections/add";
@@ -6,6 +10,7 @@ import { Bar, Button } from "../components/ui";
 import { LANGUAGES } from "../languages";
 import { cardStatus } from "../stats";
 import { colors, fonts } from "../theme";
+import Pic from "../components/Pic";
 import { Card } from "../types";
 
 type Props = {
@@ -15,7 +20,71 @@ type Props = {
   onAddCards: (cards: Card[]) => void;
   onRemove: (ids: string[]) => void;
   onStudyDeck: (cards: Card[]) => void;
+  settings: Settings;
+  onAddWord: (entry: Entry) => void;
+  onDeleteWord: (word: string) => void;
+  onDeleteCollection: () => void;
 };
+
+/** Form for adding a word to your own collection, with an optional AI fill-in. */
+function AddWord({ settings, onAdd }: { settings: Settings; onAdd: (e: Entry) => void }) {
+  const [word, setWord] = useState("");
+  const [meaning, setMeaning] = useState("");
+  const [sentence, setSentence] = useState("");
+  const [busy, setBusy] = useState(false);
+  const de = settings.language === "de";
+
+  async function fill() {
+    if (!word.trim()) return;
+    if (!settings.apiKey) return Alert.alert("Needs your Gemini key", "Add your free Gemini key in Profile, then AI can fill in the rest for you.");
+    setBusy(true);
+    const r = await suggestEntry(settings.apiKey, settings.model, settings.language, word.trim());
+    setBusy(false);
+    if (!r) return Alert.alert("Couldn't fill it in", "Check your internet and try again, or type it yourself.");
+    setWord(r.word);
+    setMeaning(r.meaning);
+    setSentence(r.sentence);
+  }
+
+  function add() {
+    if (!word.trim() || !meaning.trim()) return;
+    onAdd([word.trim(), meaning.trim(), sentence.trim()]);
+    setWord("");
+    setMeaning("");
+    setSentence("");
+  }
+
+  return (
+    <View style={styles.form}>
+      <Text style={styles.formTitle}>Add a word</Text>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <TextInput
+          value={word}
+          onChangeText={setWord}
+          placeholder={de ? "Word, e.g. der Regenschirm" : "Word, e.g. knackered"}
+          placeholderTextColor={colors.muted}
+          style={[styles.input, { flex: 1, minWidth: 0 }]}
+          autoCapitalize="none"
+        />
+        <Pressable style={styles.ai} onPress={fill} disabled={busy}>
+          {busy ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.aiText}>✨ AI</Text>}
+        </Pressable>
+      </View>
+      <TextInput value={meaning} onChangeText={setMeaning} placeholder="Meaning in English" placeholderTextColor={colors.muted} style={styles.input} />
+      <TextInput
+        value={sentence}
+        onChangeText={setSentence}
+        placeholder="Example sentence (optional)"
+        placeholderTextColor={colors.muted}
+        style={styles.input}
+      />
+      <Pressable style={[styles.addBtn, !(word.trim() && meaning.trim()) && { opacity: 0.45 }]} onPress={add}>
+        <Text style={styles.addBtnText}>Add to collection</Text>
+      </Pressable>
+      <Text style={styles.formHint}>Type a word and tap ✨ AI to fill in the meaning and a sentence.</Text>
+    </View>
+  );
+}
 
 const STATUS = {
   new: { label: "new", color: colors.muted },
@@ -23,7 +92,7 @@ const STATUS = {
   learned: { label: "learned", color: colors.good },
 };
 
-export default function CollectionDetailScreen({ id, cards, onBack, onAddCards, onRemove, onStudyDeck }: Props) {
+export default function CollectionDetailScreen({ id, cards, onBack, onAddCards, onRemove, onStudyDeck, settings, onAddWord, onDeleteWord, onDeleteCollection }: Props) {
   const col = findCollection(id);
   if (!col) return null;
   const spoken = LANGUAGES[col.language].spoken;
@@ -32,24 +101,27 @@ export default function CollectionDetailScreen({ id, cards, onBack, onAddCards, 
   const missing = col.words.length - byWord.size;
   const learned = mine.filter((c) => cardStatus(c) === "learned").length;
   const added = mine.length > 0;
+  const own = col.group === "mine";
 
   const header = (
     <View style={styles.head}>
       <Pressable onPress={onBack} hitSlop={12}>
         <Text style={styles.back}>← Collections</Text>
       </Pressable>
-      <Text style={styles.emoji}>{col.emoji}</Text>
+      <Pic emoji={col.emoji} size={64} />
       <Text style={styles.title}>{col.title}</Text>
       <Text style={styles.sub}>{col.subtitle}</Text>
 
       {added && (
         <View style={{ gap: 6, marginTop: 6 }}>
-          <Bar value={learned / col.words.length} color={colors.good} height={10} />
+          <Bar value={col.words.length ? learned / col.words.length : 0} color={colors.good} height={10} />
           <Text style={styles.progress}>
             {learned} of {col.words.length} learned{missing > 0 ? ` · ${missing} not added yet` : ""}
           </Text>
         </View>
       )}
+
+      {own && <AddWord settings={settings} onAdd={onAddWord} />}
 
       <View style={{ gap: 10, marginTop: 10 }}>
         {missing > 0 && (
@@ -59,7 +131,20 @@ export default function CollectionDetailScreen({ id, cards, onBack, onAddCards, 
           />
         )}
         {added && <Button kind="secondary" label="Study this collection" onPress={() => onStudyDeck(mine)} />}
-        {added && (
+        {own && (
+          <Pressable
+            hitSlop={8}
+            onPress={() =>
+              Alert.alert("Delete this collection?", "The collection, its words and their progress will be deleted.", [
+                { text: "Cancel", style: "cancel" },
+                { text: "Delete", style: "destructive", onPress: onDeleteCollection },
+              ])
+            }
+          >
+            <Text style={styles.remove}>Delete collection</Text>
+          </Pressable>
+        )}
+        {added && !own && (
           <Pressable
             hitSlop={8}
             onPress={() =>
@@ -73,7 +158,11 @@ export default function CollectionDetailScreen({ id, cards, onBack, onAddCards, 
           </Pressable>
         )}
       </View>
-      <Text style={styles.listHead}>All {col.words.length} words · tap one to hear it</Text>
+      <Text style={styles.listHead}>
+        {col.words.length === 0
+          ? "No words yet. Add your first one above."
+          : `${col.words.length === 1 ? "1 word" : `All ${col.words.length} words`} · tap to hear${own ? ", hold to delete" : ""}`}
+      </Text>
     </View>
   );
 
@@ -84,6 +173,7 @@ export default function CollectionDetailScreen({ id, cards, onBack, onAddCards, 
       ListHeaderComponent={header}
       contentContainerStyle={styles.page}
       initialNumToRender={20}
+      keyboardShouldPersistTaps="handled"
       renderItem={({ item: [word, meaning, sentence] }) => {
         const c = byWord.get(norm(word));
         const st = c ? STATUS[cardStatus(c)] : null;
@@ -93,6 +183,15 @@ export default function CollectionDetailScreen({ id, cards, onBack, onAddCards, 
             onPress={() => {
               say(word, spoken);
             }}
+            onLongPress={
+              own
+                ? () =>
+                    Alert.alert(`Delete "${word}"?`, undefined, [
+                      { text: "Cancel", style: "cancel" },
+                      { text: "Delete", style: "destructive", onPress: () => onDeleteWord(word) },
+                    ])
+                : undefined
+            }
           >
             <View style={styles.wordTop}>
               <Text style={styles.w}>{word}</Text>
@@ -116,6 +215,14 @@ const styles = StyleSheet.create({
   sub: { color: colors.muted, fontSize: 14 },
   progress: { color: colors.muted, fontSize: 13 },
   remove: { color: colors.bad, textAlign: "center", fontSize: 14, marginTop: 4 },
+  form: { backgroundColor: colors.card, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 10, marginTop: 12 },
+  formTitle: { fontSize: 16, fontWeight: "700", color: colors.ink },
+  formHint: { fontSize: 12, color: colors.muted, textAlign: "center" },
+  input: { backgroundColor: colors.bg, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14, paddingVertical: 11, fontSize: 16, color: colors.ink },
+  ai: { borderRadius: 12, borderWidth: 1.5, borderColor: colors.accent, paddingHorizontal: 14, justifyContent: "center", backgroundColor: colors.accentSoft },
+  aiText: { color: colors.accent, fontWeight: "700", fontSize: 15 },
+  addBtn: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 13, alignItems: "center" },
+  addBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
   listHead: { color: colors.muted, fontSize: 13, fontWeight: "700", letterSpacing: 0.5, marginTop: 20 },
   word: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 3 },
   wordTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },

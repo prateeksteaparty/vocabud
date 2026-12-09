@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { CardExtra, fetchCardExtras } from "./ai";
+import { pictureFor } from "./pictures";
 import { Card } from "./types";
 
 // Fill-in-the-gap support for cards: which word to blank out, an English translation of the
@@ -107,14 +108,14 @@ export function guessEmoji(meaning: string): string {
   return "";
 }
 
-export type CardView = { gap: string; en: string; emoji: string };
+export type CardView = { gap: string; en: string; picture: string | null };
 
 export function viewOf(card: Card): CardView {
   const x = store[keyOf(card)];
   return {
     gap: x?.gap || guessGap(card.word, card.sentence),
     en: x?.en ?? "",
-    emoji: x?.emoji || guessEmoji(card.meaning),
+    picture: pictureFor(card.meaning, x?.emoji ?? "", guessEmoji(card.meaning)),
   };
 }
 

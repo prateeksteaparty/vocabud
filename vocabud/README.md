@@ -10,6 +10,8 @@ A cosy, subscription-free vocab app for Android (phone and tablet). Learn **Germ
 - **Stats**: streak, best streak, daily goal, 14-day chart, progress per collection
 - 🔊 reads each card in a native voice; 🎙 opens a free AI tutor (Google Gemini) you can talk to. German parts of an answer are spoken in a German voice, English parts in a British voice. Switch the mic between English and German
 - Fill-the-gap cards: English meaning, a picture and the German sentence with a gap. Tap (or Reveal) flips the card, fills the gap and reads the German sentence aloud. With a Gemini key, each card also gets an English translation and a better picture (fetched once, then saved)
+- **My collections**: make your own decks and add words by hand. Type a word and tap ✨ AI to fill in the meaning and an example sentence
+- Pictures: Microsoft Fluent Emoji 3D illustrations (MIT licence), downloaded once and cached
 - Practice reminders: a welcome notification on sign-up, then a nudge every 4 hours (not between 22:00 and 08:00)
 - Full screen: the Android back/home bar hides (swipe up from the bottom to show it)
 

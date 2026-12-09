@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { prefetchExtras } from "../cloze";
+import { Image } from "expo-image";
+import { prefetchExtras, viewOf } from "../cloze";
 import { findCollection } from "../collections";
 import SwipeCard from "../components/SwipeCard";
 import VoiceAssistant from "../components/VoiceAssistant";
@@ -31,6 +32,9 @@ export default function StudyScreen({ initialQueue, settings, level, onReview, o
   // Fetch the English translation, gap word and picture for the next few cards ahead of time.
   useEffect(() => {
     if (settings.language === "de" && settings.apiKey) prefetchExtras(queue.slice(0, 12), settings.apiKey, settings.model);
+    // Download the next pictures now, so each card shows its picture instantly.
+    const urls = queue.slice(0, 8).map((c) => viewOf(c).picture).filter((u): u is string => !!u);
+    if (urls.length) Image.prefetch(urls, { cachePolicy: "disk" }).catch(() => {});
   }, [queue[0]?.id, settings.apiKey]);
 
   function handleSwipe(knewIt: boolean) {

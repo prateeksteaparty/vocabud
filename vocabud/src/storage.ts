@@ -1,3 +1,4 @@
+import { Collection } from "./collections/types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { ActivityLog, Card, Profile, Settings } from "./types";
@@ -58,3 +59,15 @@ export async function saveSettings(s: Settings): Promise<void> {
   if (apiKey) await SecureStore.setItemAsync(API_KEY, apiKey);
   else await SecureStore.deleteItemAsync(API_KEY);
 }
+
+// ---- Collections the user made
+const MY_COLS = "vocabud.mycollections.v1";
+export async function loadMyCollections(): Promise<Collection[]> {
+  try {
+    const raw = await AsyncStorage.getItem(MY_COLS);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+export const saveMyCollections = (list: Collection[]) => AsyncStorage.setItem(MY_COLS, JSON.stringify(list)).catch(() => {});

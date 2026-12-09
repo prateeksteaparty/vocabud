@@ -8,7 +8,7 @@ export type Collection = {
   title: string;
   subtitle: string;
   language: LanguageCode;
-  group: "level" | "theme";
+  group: "level" | "theme" | "mine";
   emoji: string;
   words: Entry[];
 };

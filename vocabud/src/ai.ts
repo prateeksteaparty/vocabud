@@ -35,8 +35,10 @@ async function callGemini(apiKey: string, model: string, system: string, content
       systemInstruction: { parts: [{ text: system }] },
       contents,
       generationConfig: {
-        maxOutputTokens: 4096,
+        maxOutputTokens: 2048,
         temperature: 0.3, // steadier, more accurate answers
+        // Thinking is what made answers slow. Flash-Lite can skip it; Flash keeps a little.
+        thinkingConfig: { thinkingLevel: model.includes("lite") ? "minimal" : "low" },
         responseMimeType: "application/json",
         responseSchema: schema,
       },
@@ -160,4 +162,38 @@ export async function fetchCardExtras(
     }
   }
   return out;
+}
+
+// ---- Fill in a new word for "My collections": article, meaning and an easy example sentence.
+const ENTRY_SCHEMA = {
+  type: "OBJECT",
+  properties: { word: { type: "STRING" }, meaning: { type: "STRING" }, sentence: { type: "STRING" } },
+  required: ["word", "meaning", "sentence"],
+};
+
+export async function suggestEntry(
+  apiKey: string,
+  model: string,
+  language: LanguageCode,
+  input: string
+): Promise<{ word: string; meaning: string; sentence: string } | null> {
+  const lang = language === "de" ? "German" : "British English";
+  const system = `The user is adding a word to their ${lang} vocabulary list. They typed a ${lang} word or an English word.
+Return:
+- "word": the ${lang} word in dictionary form${language === "de" ? ", with der/die/das in front of nouns" : ""}.
+- "meaning": a short, accurate English meaning (several meanings separated by ";").
+- "sentence": one short, natural, everyday ${lang} example sentence that uses the word.`;
+  for (const m of [BACKUP_MODEL, model]) {
+    try {
+      const res = await callGemini(apiKey, m, system, [{ role: "user", parts: [{ text: input }] }], ENTRY_SCHEMA);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
+      const r = JSON.parse(raw);
+      if (r?.word && r?.meaning) return { word: String(r.word).trim(), meaning: String(r.meaning).trim(), sentence: String(r.sentence ?? "").trim() };
+    } catch {
+      // try the other model
+    }
+  }
+  return null;
 }

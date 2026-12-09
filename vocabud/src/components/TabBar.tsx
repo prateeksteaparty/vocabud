@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../theme";
+import Pic from "./Pic";
 
 export type Tab = "home" | "collections" | "stats" | "profile";
 
@@ -19,7 +20,9 @@ export default function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab)
         const on = t.id === tab;
         return (
           <Pressable key={t.id} style={styles.item} onPress={() => onChange(t.id)} hitSlop={6}>
-            <Text style={[styles.icon, !on && { opacity: 0.45 }]}>{t.icon}</Text>
+            <View style={[styles.iconWrap, on && styles.iconOn]}>
+              <Pic emoji={t.icon} size={24} dim={!on} />
+            </View>
             <Text style={[styles.label, on && styles.labelOn]}>{t.label}</Text>
           </Pressable>
         );
@@ -38,7 +41,8 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   item: { flex: 1, alignItems: "center", gap: 2 },
-  icon: { fontSize: 20 },
+  iconWrap: { paddingHorizontal: 14, paddingVertical: 3, borderRadius: 14 },
+  iconOn: { backgroundColor: colors.accentSoft },
   label: { fontSize: 11, color: colors.muted },
   labelOn: { color: colors.accent, fontWeight: "700" },
 });

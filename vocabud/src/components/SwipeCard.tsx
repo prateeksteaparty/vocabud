@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Dimensions, Image, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image } from "expo-image";
+import { Animated, Dimensions, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { CardView, useCardView } from "../cloze";
+import Pic from "./Pic";
 import { say } from "../speech";
 import { LANGUAGES, LanguageCode } from "../languages";
 import { colors, fonts, radius } from "../theme";
@@ -34,14 +36,17 @@ function English({ text }: { text: string }) {
   );
 }
 
-function Picture({ emoji }: { emoji: string }) {
+function Picture({ url }: { url: string | null }) {
   return (
     <View style={styles.picture}>
-      {emoji ? (
-        <Text style={styles.emoji}>{emoji}</Text>
-      ) : (
-        <Image source={require("../../assets/splash-icon.png")} style={{ width: 70, height: 70, opacity: 0.9 }} />
-      )}
+      <Image
+        source={url ? { uri: url } : require("../../assets/logo-round.png")}
+        placeholder={require("../../assets/logo-round.png")}
+        cachePolicy="disk"
+        transition={150}
+        contentFit="contain"
+        style={url ? styles.pictureImg : styles.pictureLogo}
+      />
     </View>
   );
 }
@@ -50,7 +55,7 @@ function Front({ card, v }: { card: Card; v: CardView }) {
   const parts = splitAt(card.sentence, v.gap);
   return (
     <>
-      <Picture emoji={v.emoji} />
+      <Picture url={v.picture} />
       <Text style={styles.title}>{card.meaning}</Text>
       <View style={styles.underline} />
       {parts ? (
@@ -75,7 +80,7 @@ function Back({ card, v }: { card: Card; v: CardView }) {
   const parts = splitAt(card.sentence, v.gap);
   return (
     <>
-      <Picture emoji={v.emoji} />
+      <Picture url={v.picture} />
       <Text style={styles.titleDe}>{card.word}</Text>
       <View style={styles.underline} />
       <Text style={styles.meaningSmall}>{card.meaning}</Text>
@@ -190,7 +195,7 @@ export default function SwipeCard({ card, language, tag, onSwipe }: Props) {
             <Text style={styles.tag}>{tag ?? ""}</Text>
           </View>
           <Pressable style={styles.speaker} hitSlop={12} onPress={speak}>
-            <Text style={styles.speakerIcon}>🔊</Text>
+            <Pic emoji="🔊" size={26} />
           </Pressable>
           <Animated.Text pointerEvents="none" style={[styles.stamp, styles.yes, { opacity: yesOpacity }]}>knew it</Animated.Text>
           <Animated.Text pointerEvents="none" style={[styles.stamp, styles.no, { opacity: noOpacity }]}>not yet</Animated.Text>
@@ -203,7 +208,10 @@ export default function SwipeCard({ card, language, tag, onSwipe }: Props) {
             <Text style={[styles.roundIcon, { color: colors.bad }]}>✕</Text>
           </Pressable>
           <Pressable style={styles.listen} onPress={speak}>
-            <Text style={styles.listenText}>🔊 listen</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Pic emoji="🔊" size={20} />
+              <Text style={styles.listenText}>listen</Text>
+            </View>
           </Pressable>
           <Pressable style={[styles.round, { borderColor: colors.good }]} onPress={() => flyOut(true)}>
             <Text style={[styles.roundIcon, { color: colors.good }]}>✓</Text>
@@ -259,15 +267,16 @@ const styles = StyleSheet.create({
   topRow: { position: "absolute", top: 16, left: 20, right: 20, flexDirection: "row", justifyContent: "flex-end" },
   tag: { fontFamily: fonts.serif, fontSize: 14, color: colors.muted, letterSpacing: 0.5 },
   picture: {
-    width: 116,
-    height: 116,
-    borderRadius: 58,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
     backgroundColor: colors.soft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 22,
   },
-  emoji: { fontSize: 58 },
+  pictureImg: { width: 104, height: 104 },
+  pictureLogo: { width: 92, height: 92, borderRadius: 46, opacity: 0.95 },
   title: { fontFamily: fonts.serif, fontSize: 30, color: colors.ink, textAlign: "center", lineHeight: 38 },
   titleDe: { fontFamily: fonts.serif, fontSize: 34, color: colors.ink, textAlign: "center", lineHeight: 42 },
   underline: { width: 70, height: 3, borderRadius: 2, backgroundColor: colors.gold, marginTop: 8, marginBottom: 22, opacity: 0.8 },
