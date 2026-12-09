@@ -5,6 +5,7 @@ import { Image } from "expo-image";
 import { prefetchExtras, viewOf } from "../cloze";
 import { findCollection } from "../collections";
 import SwipeCard from "../components/SwipeCard";
+import VoiceWarning from "../components/VoiceWarning";
 import VoiceAssistant from "../components/VoiceAssistant";
 import { markRight, markWrong } from "../srs";
 import { LEARNED_BOX } from "../stats";
@@ -67,6 +68,7 @@ export default function StudyScreen({ initialQueue, settings, level, onReview, o
         </Pressable>
       </View>
 
+      <VoiceWarning language={settings.language} />
       {card ? (
         <View style={styles.cardArea}>
           <SwipeCard card={card} language={settings.language} tag={tag} onSwipe={handleSwipe} />

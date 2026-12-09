@@ -2,12 +2,35 @@ import * as Speech from "expo-speech";
 import { Segment } from "./ai";
 import { SpokenLang } from "./languages";
 
-// Speaks with the phone's own text-to-speech in the right language. We pass only the language,
-// not a named voice: looking a voice up makes Android list every installed voice first, which
-// is what made the speaker button lag. Android then uses its default (offline) voice for that
-// language, which starts instantly.
+import { Linking, Platform } from "react-native";
 
-const LOCALE: Record<SpokenLang, string> = { de: "de-DE", en: "en-GB" };
+// Speaks with the phone's own text-to-speech in the right language.
+// Two Android gotchas, both handled here:
+// - expo-speech builds the locale with Locale.Builder().setLanguage(...), which only accepts a bare
+//   language code. "de-DE" is rejected and it silently falls back to the phone's language (English).
+//   So on Android we pass "de" / "en".
+// - We don't pass a named voice: looking one up makes Android list every installed voice first,
+//   which made the speaker button lag.
+
+const LOCALE: Record<SpokenLang, string> =
+  Platform.OS === "android" ? { de: "de", en: "en" } : { de: "de-DE", en: "en-GB" };
+
+let germanCheck: Promise<boolean> | null = null;
+/** True if the phone has a German text-to-speech voice installed. */
+export function hasGermanVoice(): Promise<boolean> {
+  if (Platform.OS !== "android") return Promise.resolve(true);
+  if (!germanCheck) {
+    germanCheck = Speech.getAvailableVoicesAsync()
+      .then((v) => v.length === 0 || v.some((x) => x.language.toLowerCase().startsWith("de")))
+      .catch(() => true);
+  }
+  return germanCheck;
+}
+
+/** Opens Android's text-to-speech settings, where a German voice can be downloaded. */
+export function openVoiceSettings() {
+  Linking.sendIntent("com.android.settings.TTS_SETTINGS").catch(() => Linking.openSettings());
+}
 
 /** Wakes the speech engine up silently at app start, so the first tap on 🔊 doesn't wait for it. */
 export function warmUpSpeech() {

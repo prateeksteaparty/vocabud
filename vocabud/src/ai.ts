@@ -28,22 +28,37 @@ const SCHEMA = {
 };
 
 async function callGemini(apiKey: string, model: string, system: string, contents: unknown, schema: object = SCHEMA) {
-  return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents,
-      generationConfig: {
-        maxOutputTokens: 2048,
-        temperature: 0.3, // steadier, more accurate answers
-        // Thinking is what made answers slow. Flash-Lite can skip it; Flash keeps a little.
-        thinkingConfig: { thinkingLevel: model.includes("lite") ? "minimal" : "low" },
-        responseMimeType: "application/json",
-        responseSchema: schema,
-      },
-    }),
-  });
+  const send = (thinking: boolean) =>
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents,
+        generationConfig: {
+          maxOutputTokens: 2048,
+          temperature: 0.3, // steadier, more accurate answers
+          // Less thinking = much faster answers. Flash-Lite can skip it; Flash keeps a little.
+          ...(thinking ? { thinkingConfig: { thinkingLevel: model.includes("lite") ? "minimal" : "low" } } : {}),
+          responseMimeType: "application/json",
+          responseSchema: schema,
+        },
+      }),
+    });
+  const res = await send(true);
+  // Some models reject a thinking setting with "400 Bad Request". Ask again without it rather than fail.
+  if (res.status === 400) {
+    const body = await res.clone().text().catch(() => "");
+    if (!/api key/i.test(body)) return send(false);
+  }
+  return res;
+}
+
+async function isKeyProblem(res: Response) {
+  if (res.status === 401 || res.status === 403) return true;
+  if (res.status !== 400) return false;
+  const body = await res.clone().text().catch(() => "");
+  return /api key|API_KEY/i.test(body);
 }
 
 const msg = (text: string): Segment[] => [{ lang: "en", text }];
@@ -92,11 +107,15 @@ export async function askTutor(opts: {
     if ((res.status === 429 || res.status === 404) && opts.model !== BACKUP_MODEL) {
       res = await callGemini(opts.apiKey, BACKUP_MODEL, system, contents);
     }
-    if (res.status === 400 || res.status === 401 || res.status === 403) {
+    if (await isKeyProblem(res)) {
       return msg("Your Gemini key doesn't seem to work. Please check it in Profile.");
     }
     if (res.status === 429) return msg("You've used today's free questions. They reset tomorrow, so try again then.");
-    if (!res.ok) return msg(`Something went wrong talking to the AI (error ${res.status}).`);
+    if (!res.ok) {
+      // Last try with the lighter model before giving up.
+      if (opts.model !== BACKUP_MODEL) res = await callGemini(opts.apiKey, BACKUP_MODEL, system, contents);
+      if (!res.ok) return msg(`Something went wrong talking to the AI (error ${res.status}). Please try again.`);
+    }
 
     const data = await res.json();
     const parts: { text?: string; thought?: boolean }[] = data?.candidates?.[0]?.content?.parts ?? [];

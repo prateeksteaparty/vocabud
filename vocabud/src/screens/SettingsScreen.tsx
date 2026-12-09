@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import VoiceWarning from "../components/VoiceWarning";
 import Constants from "expo-constants";
 import { MODELS } from "../ai";
 import { Button, Chip, Panel, Title } from "../components/ui";
@@ -117,6 +118,8 @@ export default function SettingsScreen({ settings, profile, onSave, onProfile, o
           <Text style={styles.danger}>Delete all words</Text>
         </Pressable>
       </View>
+
+      <VoiceWarning language={settings.language} />
 
       <View style={styles.credit}>
         <Image source={require("../../assets/logo-round.png")} style={{ width: 64, height: 64, borderRadius: 32 }} />
