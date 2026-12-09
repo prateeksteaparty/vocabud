@@ -3,6 +3,7 @@ import { ActivityIndicator, AppState, BackHandler, Platform, StyleSheet, View } 
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as NavigationBar from "expo-navigation-bar";
+import { scheduleReminders, welcome } from "./src/notify";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import TabBar, { Tab } from "./src/components/TabBar";
 import HomeScreen from "./src/screens/HomeScreen";
@@ -72,6 +73,8 @@ function Main() {
       setProfile(p);
       setLog(l);
       SplashScreen.hideAsync().catch(() => {});
+      // Each time the app opens, the next practice reminder moves to 4 hours from now.
+      if (p.onboarded) scheduleReminders(p.name);
     });
   }, []);
 
@@ -143,6 +146,7 @@ function Main() {
             const starter = findCollection(language === "de" ? LEVEL_DECK[p.level] : "en-slang");
             if (starter) updateCards([...cards, ...cardsFrom(starter, cards)]);
             setTab("home");
+            welcome(p.name);
           }}
         />
       </View>

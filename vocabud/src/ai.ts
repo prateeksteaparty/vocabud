@@ -27,7 +27,7 @@ const SCHEMA = {
   required: ["segments"],
 };
 
-async function callGemini(apiKey: string, model: string, system: string, contents: unknown) {
+async function callGemini(apiKey: string, model: string, system: string, contents: unknown, schema: object = SCHEMA) {
   return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -38,7 +38,7 @@ async function callGemini(apiKey: string, model: string, system: string, content
         maxOutputTokens: 4096,
         temperature: 0.3, // steadier, more accurate answers
         responseMimeType: "application/json",
-        responseSchema: SCHEMA,
+        responseSchema: schema,
       },
     }),
   });
@@ -104,4 +104,60 @@ export async function askTutor(opts: {
   } catch {
     return msg("I couldn't reach the AI. Are you connected to the internet?");
   }
+}
+
+// ---- Card extras: English translation of the example sentence, the exact word to blank out, and an emoji.
+
+export type CardExtra = { en: string; gap: string; emoji: string };
+
+const EXTRA_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    items: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: { i: { type: "INTEGER" }, en: { type: "STRING" }, gap: { type: "STRING" }, emoji: { type: "STRING" } },
+        required: ["i", "en", "gap", "emoji"],
+      },
+    },
+  },
+  required: ["items"],
+};
+
+const EXTRA_PROMPT = `You prepare fill-in-the-gap flashcards for a learner.
+For every item you get a vocabulary word, its English meaning and an example sentence in the language being learned.
+Return for each item:
+- "i": the item number you were given.
+- "en": a natural, accurate English translation of the example sentence. Wrap the English words that translate the vocabulary word in double asterisks, like "I **can** help you."
+- "gap": the exact text from the example sentence that is the vocabulary word as it appears there (conjugated, declined or with an ending), copied character for character. Leave out a separated prefix of a separable verb and leave out the article. Must be a substring of the sentence.
+- "emoji": one single emoji that best pictures the word's meaning.`;
+
+export async function fetchCardExtras(
+  apiKey: string,
+  model: string,
+  items: { word: string; meaning: string; sentence: string }[]
+): Promise<(CardExtra | null)[]> {
+  const list = items.map((it, i) => `${i}. word: ${it.word} | meaning: ${it.meaning} | sentence: ${it.sentence}`).join("\n");
+  const contents = [{ role: "user", parts: [{ text: list }] }];
+  const out: (CardExtra | null)[] = items.map(() => null);
+  for (const m of [BACKUP_MODEL, model]) {
+    try {
+      const res = await callGemini(apiKey, m, EXTRA_PROMPT, contents, EXTRA_SCHEMA);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
+      const parsed = JSON.parse(raw);
+      for (const r of parsed?.items ?? []) {
+        const it = items[r.i];
+        if (!it || typeof r.en !== "string") continue;
+        const gap = typeof r.gap === "string" && it.sentence.includes(r.gap.trim()) ? r.gap.trim() : "";
+        out[r.i] = { en: r.en.trim(), gap, emoji: typeof r.emoji === "string" ? r.emoji.trim().slice(0, 8) : "" };
+      }
+      return out;
+    } catch {
+      // try the other model
+    }
+  }
+  return out;
 }

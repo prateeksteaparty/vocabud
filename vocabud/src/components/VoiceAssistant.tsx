@@ -1,4 +1,4 @@
-import { ComponentRef, useRef, useState } from "react";
+import { ComponentRef, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from "react-native";
@@ -29,6 +29,23 @@ export default function VoiceAssistant({ level, card, settings, onClose, onOpenS
   const [typed, setTyped] = useState("");
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const finalText = useRef("");
+  const micReady = useRef(false);
+  const onDevice = useRef<string[]>([]);
+
+  // Ask for the mic and look up offline speech models once, up front, so a tap starts listening at once.
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    ExpoSpeechRecognitionModule.requestPermissionsAsync()
+      .then((p) => (micReady.current = p.granted))
+      .catch(() => {});
+    try {
+      if (ExpoSpeechRecognitionModule.supportsOnDeviceRecognition()) {
+        ExpoSpeechRecognitionModule.getSupportedLocales({})
+          .then((r) => (onDevice.current = r.installedLocales.map((l) => l.toLowerCase())))
+          .catch(() => {});
+      }
+    } catch {}
+  }, []);
 
   const quick = card
     ? settings.language === "de"
@@ -82,14 +99,29 @@ export default function VoiceAssistant({ level, card, settings, onClose, onOpenS
   async function toggleMic() {
     if (listening) return ExpoSpeechRecognitionModule.stop();
     stopSpeaking();
-    const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
-    if (!perm.granted) return say("I need microphone permission to hear you.");
+    setListening(true); // show it straight away; the recogniser catches up in a few ms
+    if (!micReady.current) {
+      const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+      micReady.current = perm.granted;
+      if (!perm.granted) {
+        setListening(false);
+        return say("I need microphone permission to hear you.");
+      }
+    }
     // Hint the recogniser with the words on screen, so it hears "Erfahrung" instead of "Kindle".
     const hints = card
       ? [card.word, ...card.word.split(/\s+/), ...card.sentence.split(/[\s.,!?;:"]+/)].filter((w) => w.length > 2).slice(0, 40)
       : [];
+    const locale = micLang === "en" ? "en-GB" : lang.voice;
+    // The offline model starts and answers much faster than the online one, when it's installed.
+    const offline = onDevice.current.some((l) => l.replace("_", "-") === locale.toLowerCase());
     ExpoSpeechRecognitionModule.start({
-      lang: micLang === "en" ? "en-GB" : lang.voice,
+      lang: locale,
+      requiresOnDeviceRecognition: offline,
+      androidIntentOptions: {
+        EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 900,
+        EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS: 700,
+      },
       interimResults: true,
       continuous: false,
       addsPunctuation: true,

@@ -121,7 +121,7 @@ export default function SettingsScreen({ settings, profile, onSave, onProfile, o
       <View style={styles.credit}>
         <Image source={require("../../assets/splash-icon.png")} style={{ width: 56, height: 56 }} />
         <Text style={styles.creditText}>VocaBuddy · v{Constants.expoConfig?.version ?? "1"}</Text>
-        <Text style={styles.creditBy}>Created with ☕ by Pratik</Text>
+        <Text style={styles.creditBy}>Made by Pratik ☕</Text>
       </View>
     </ScrollView>
   );
